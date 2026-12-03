@@ -6,7 +6,7 @@
 <title>Corretor SPED — EFD ICMS/IPI e EFD-Contribuições</title>
 <meta name="description" content="Corrige arquivos da EFD ICMS/IPI e da EFD-Contribuições e lista as pendências antes da validação no PVA. Processamento 100% local, no navegador.">
 <meta name="theme-color" content="#1f5fbf">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231f5fbf'/%3E%3Ctext x='32' y='42' font-family='Segoe UI,Arial,sans-serif' font-size='28' font-weight='700' fill='white' text-anchor='middle'%3ESP%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231f5fbf'/%3E%3Crect x='12' y='14' width='5' height='36' rx='2.5' fill='%239dbbe6'/%3E%3Crect x='47' y='14' width='5' height='36' rx='2.5' fill='%239dbbe6'/%3E%3Cpath d='M40 22.5c-1.8-2.6-4.6-4-8.2-4-4.8 0-8.3 2.7-8.3 6.6 0 8.4 16.9 5.2 16.9 13.6 0 4-3.8 6.8-8.8 6.8-4 0-7.2-1.6-9-4.4' fill='none' stroke='%23fff' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="canonical" href="https://alvesps.github.io/corretor-sped/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Corretor SPED — EFD ICMS/IPI e EFD-Contribuições">
@@ -31,7 +31,8 @@
   /* cabeçalho */
   header { background: var(--card); border-bottom: 1px solid var(--line); }
   header .wrap { display: flex; align-items: center; gap: 14px; padding-top: 16px; padding-bottom: 16px; flex-wrap: wrap; }
-  .logo { width: 38px; height: 38px; border-radius: 9px; background: var(--brand); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 15px; flex: none; }
+  .logo { width: 40px; height: 40px; flex: none; }
+  .logo svg { width: 100%; height: 100%; display: block; }
   header h1 { font-size: 18px; margin: 0; line-height: 1.2; }
   header .sub { color: var(--muted); font-size: 13px; }
   .lock { margin-left: auto; background: var(--ok-soft); color: var(--ok); padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
@@ -212,7 +213,7 @@
 </script>
 <header>
   <div class="wrap">
-    <div class="logo">SP</div>
+    <div class="logo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1f5fbf"/><rect x="12" y="14" width="5" height="36" rx="2.5" fill="#9dbbe6"/><rect x="47" y="14" width="5" height="36" rx="2.5" fill="#9dbbe6"/><path d="M40 22.5c-1.8-2.6-4.6-4-8.2-4-4.8 0-8.3 2.7-8.3 6.6 0 8.4 16.9 5.2 16.9 13.6 0 4-3.8 6.8-8.8 6.8-4 0-7.2-1.6-9-4.4" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg></div>
     <div>
       <h1>Corretor SPED</h1>
       <div class="sub">EFD ICMS/IPI e EFD-Contribuições — corrige erros e lista as pendências</div>
@@ -304,7 +305,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const VERSION = '1.3.0';
+  const VERSION = '1.3.1';
   const MAX_LOG_POR_CATEGORIA = 3000;
 
   const TIPOS = {

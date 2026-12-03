@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/logo.svg" alt="" width="88">
+
 # Corretor SPED
 
 **Corrige arquivos da EFD ICMS/IPI e da EFD-Contribuições e lista o que falta, antes da validação no PVA.**

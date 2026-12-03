@@ -3,6 +3,11 @@
 Todas as mudanças do Corretor SPED, da mais nova para a mais antiga.
 A versão em uso aparece no rodapé do sistema.
 
+## 1.3.1 — 03/12/2026
+
+### Visual
+- **Logo própria:** o "S" entre as barras "|" do formato SPED, no cabeçalho, no ícone da aba do navegador e na imagem de prévia do link.
+
 ## 1.3.0 — 03/12/2026
 
 ### Novas validações
