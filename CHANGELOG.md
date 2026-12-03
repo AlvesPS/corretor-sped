@@ -3,6 +3,21 @@
 Todas as mudanças do Corretor SPED, da mais nova para a mais antiga.
 A versão em uso aparece no rodapé do sistema.
 
+## 1.5.0 — 03/12/2026
+
+### Novas correções
+- **Código de ajuste do C197/C597/D197/D737 conferido pela tabela 5.3 da UF (PVA):** código inexistente ou fora da vigência vira pendência, com sugestão de códigos de mesmo efeito. Quando a descrição fala em crédito do Simples Nacional e só há um código vigente desse tipo, o código é trocado (ex.: MG10000034 → MG10990505), sem mudar valores.
+- **CEST do 0200 conferido pela tabela do PVA:** código que não existe ou não está vigente é retirado (o campo é opcional; o erro do PVA some).
+- **E110 com os ajustes dos documentos:** VL_AJ_CREDITOS e VL_AJ_DEBITOS passam a ser a soma dos ajustes de operação própria do C197/C597/D197/D737, como o PVA confere. Se o ICMS a recolher mudar, aparece no impacto fiscal.
+
+### Tela de resultados
+- **Resultados agrupados por empresa:** uma linha por empresa, em ordem alfabética, com a situação de cada arquivo (ICMS/IPI e Contribuições). Clique no nome para ver os detalhes.
+- **Escolha o que baixar:** marque as empresas e use "Baixar selecionadas"; cada empresa também tem o seu botão "Baixar".
+- Busca por nome ou CNPJ, filtro por situação (com erros, com avisos, sem pendências), "Expandir/Recolher todas" e "Limpar".
+
+### Manutenção
+- `gerar-tabelas-pva.js` extrai do PVA instalado as tabelas 5.2, 5.3 e CEST usadas pelo motor.
+
 ## 1.4.1 — 03/12/2026
 
 ### Correção
