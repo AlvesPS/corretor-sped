@@ -3,6 +3,15 @@
 Todas as mudanças do Corretor SPED, da mais nova para a mais antiga.
 A versão em uso aparece no rodapé do sistema.
 
+## 1.3.0 — 03/12/2026
+
+### Novas validações
+- **Campos conferidos pelos Guias Práticos:** o sistema agora confere o leiaute de 468 registros (EFD ICMS/IPI 3.2.4 e EFD-Contribuições 1.35): tipo numérico, casas decimais, tamanho e valores válidos de cada campo (ex.: IND_PGTO, TIPO_ITEM, COD_SIT, COD_MOD, IND_FRT).
+  - Aparece como aviso em "Leiaute (Guia Prático)", com a página do Guia para conferir. Não altera nada no arquivo.
+  - Registros com quantidade de campos diferente do Guia (outra versão de leiaute) não são conferidos, para evitar alarme falso.
+  - Problema repetido em muitas linhas é mostrado 3 vezes, com o total.
+  - Pode ser desligado por cliente em "Conferir campos pelo Guia Prático".
+
 ## 1.2.0 — 03/12/2026
 
 ### Novas correções

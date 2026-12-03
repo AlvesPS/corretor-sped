@@ -56,6 +56,7 @@ Abra um chamado em **[Erro ou aviso novo do PVA](https://github.com/AlvesPS/corr
 | `index.html` | O sistema completo: tela e motor embutido. É o que o link abre. |
 | `sped-engine.js` | Motor de validação e correção (as regras). |
 | `atualizar-motor.js` | Embute o motor no `index.html` e gera o `version.json`. |
+| `gerar-leiaute.js` | Gera a tabela de campos dos Guias Práticos dentro do motor, a partir do catálogo de regras (`node gerar-leiaute.js catalogo_erros_sped.json`). |
 | `version.json` | Versão publicada. A página avisa os usuários quando ela muda. |
 | `exemplos/` | SPEDs fictícios usados na demonstração. |
 
