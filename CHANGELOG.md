@@ -3,6 +3,15 @@
 Todas as mudanças do Corretor SPED, da mais nova para a mais antiga.
 A versão em uso aparece no rodapé do sistema.
 
+## 1.2.0 — 03/12/2026
+
+### Novas correções
+- **E115 — código de informação adicional da apuração:** o código agora é conferido na tabela 5.2 da UF do contribuinte (as mesmas tabelas do PVA EFD ICMS/IPI), inclusive a vigência no período.
+  - Código de outra UF, inexistente ou vencido com **valor zero**: o E115 é removido.
+  - UF sem tabela publicada (ex.: SP, CE, PE): o E115 é removido, como manda o Guia Prático.
+  - Código inválido **com valor**: vira pendência, mostrando os códigos vigentes da UF para corrigir no ERP.
+  - Corrige o erro do PVA "Código inválido. Utilizar código da Tabela de Informações Adicionais da Apuração - Valores Declaratórios". Registro só declaratório: nenhum imposto é alterado.
+
 ## 1.1.0 — 03/12/2026
 
 ### Novidades
