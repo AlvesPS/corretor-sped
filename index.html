@@ -337,7 +337,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const VERSION = '1.5.0';
+  const VERSION = '1.5.1';
   const MAX_LOG_POR_CATEGORIA = 3000;
 
   const TIPOS = {
@@ -1920,6 +1920,28 @@
         const delta = round2(toNum(get(r, 13)) - toNum(antes13));
         if (forcar && delta !== 0) pe('aviso', 'Impacto fiscal', `E110: ICMS a recolher ${antes13} → ${get(r, 13)} (${delta > 0 ? '+' : ''}${fmt(delta)}) após igualar os ajustes à soma dos C197/C597/D197/D737`, r.line, 'E110',
           delta > 0 ? 'O E110 tinha ajuste sem documento correspondente. Confira o DAE/guia antes de transmitir; se o ajuste existe, lance-o no documento (C197) ou no E111 pelo ERP.' : 'Confira o DAE/guia antes de transmitir.');
+
+        // E116: soma de VL_OR = VL_ICMS_RECOLHER + DEB_ESP do E110
+        const e116 = [];
+        for (let j = i + 1; j < recs.length && /^E11[1-6]$/.test(recs[j].reg); j++) if (recs[j].reg === 'E116' && !recs[j].del) e116.push(recs[j]);
+        const devido = round2(toNum(get(r, 13)) + toNum(get(r, 15)));
+        const somaOr = round2(e116.reduce((s, e) => s + toNum(get(e, 3)), 0));
+        if (difere(somaOr, devido)) {
+          const dif = round2(devido - somaOr);
+          const proprio = e116.filter((e) => get(e, 2) === '000');
+          const novo = proprio.length === 1 ? round2(toNum(get(proprio[0], 3)) + dif) : -1;
+          // E110 coerente (saldo e ICMS a recolher batem com o cálculo) e uma única obrigação de ICMS próprio: o E116 acompanha o E110
+          const e110Ok = !difere(toNum(get(r, 11)), esperado[11]) && !difere(toNum(get(r, 13)), esperado[13]);
+          if (op.ajustarE110Docs && e110Ok && e116.length === 1 && novo >= 0) {
+            const antesOr = get(proprio[0], 3) || '0';
+            fx('Valores recalculados', `E116 (COD_OR 000) VL_OR: ${antesOr} → ${fmt(novo)} (acompanha o ICMS a recolher do E110)`, proprio[0].line, 'E116');
+            set(proprio[0], 3, fmt(novo));
+            pe('aviso', 'Impacto fiscal', `E116: obrigação a recolher ${antesOr} → ${fmt(novo)}`, proprio[0].line, 'E116', 'Soma dos E116 deve ser igual ao ICMS a recolher do E110. Confira o DAE/guia antes de transmitir: ele deve ter o novo valor.');
+          } else {
+            pe('erro', 'Apuração ICMS', `Soma dos E116.VL_OR = ${fmt(somaOr)}; E110 ICMS a recolher + extra-apuração = ${fmt(devido)}`, e116[0] ? e116[0].line : r.line, 'E116',
+              e116.length ? 'Ajuste o valor das obrigações (E116) no ERP para fechar com o E110.' : 'Informe o E116 com a obrigação a recolher no ERP.');
+          }
+        }
 
         // débitos/créditos x documentos (conferência)
         let deb = 0, cred = 0;

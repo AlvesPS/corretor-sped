@@ -3,6 +3,13 @@
 Todas as mudanças do Corretor SPED, da mais nova para a mais antiga.
 A versão em uso aparece no rodapé do sistema.
 
+## 1.5.1 — 03/12/2026
+
+### Correção
+- **E116 acompanha o E110:** corrige o erro do PVA "O somatório dos campos 'Valor da obrigação a recolher' dos registros E116 não é igual à soma dos campos 'Valor total de ICMS a recolher' e 'Valores recolhidos ou a recolher, extra-apuração' do registro E110".
+  - Quando o E110 está coerente e há uma única obrigação (E116 com COD_OR 000), o valor do E116 é igualado ao ICMS a recolher; aparece no impacto fiscal para conferir o DAE/guia.
+  - Nos demais casos (várias obrigações, outros códigos), só aponta a pendência.
+
 ## 1.5.0 — 03/12/2026
 
 ### Novas correções
