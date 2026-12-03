@@ -11,7 +11,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const VERSION = '1.3.1';
+  const VERSION = '1.4.0';
   const MAX_LOG_POR_CATEGORIA = 3000;
 
   const TIPOS = {
@@ -64,7 +64,8 @@
     corrigirCstMonofasico: true,  // idem, quando houve crédito tomado: retira o crédito e recalcula o bloco M
     corrigirCfopSemCredito: true, // CST 50-66 em CFOP que não gera crédito (bonificação etc.) → CST 98 e recalcula o bloco M
     validarLeiauteGuia: true,     // confere tipo, tamanho, decimais e valores válidos pelos Guias Práticos (só avisa, não altera)
-    corrigirE115: true,           // E115 em UF sem tabela 5.2 (ex.: SP): remove o registro (só declaratório, não altera imposto)
+    corrigirE115: true,           // E115 com código fora da tabela 5.2 da UF: remove o registro (só declaratório, não altera imposto)
+    corrigirM210: true,           // M210/M610 conferidos com os documentos (CST 01/02): cria/ajusta linhas e totaliza M200/M600
     // C170 com CST 50-56 e alíquota zero (não monofásico):
     // 'pendencia' | 'cst70' (sem crédito) | 'aliquotaBasica' (1,65%/7,6%) | 'misto' (uso e consumo → 70, demais → alíquota básica)
     cstCreditoAliquotaZero: 'cst70',
@@ -376,6 +377,127 @@
     return impacto;
   }
 
+  // ------------- EFD-Contribuições: M210/M610 conferidos com os documentos
+  // Regra do PVA: deve existir um M210/M610 para cada Código de Contribuição Social (tabela 4.3.5)
+  // e alíquota dos documentos com CST 01 a 05, com VL_REC_BRT e VL_BC_CONT iguais à soma dos itens.
+  // Aqui: CST 01 (alíquota básica → 01/51) e CST 02 (alíquotas diferenciadas → 02/52), a partir de
+  // A170, C170, C175, C181/C185 e D201/D205. Qualquer coisa fora disso (CST 03/05, ajustes, outros
+  // registros de receita, cooperativa) → só aponta, não mexe.
+  const REG_RECEITA_FORA = /^(C381|C385|C481|C485|C491|C495|C601|C605|C870|C880|D300|D350|D601|D605|F100|F200|F500|F510|F550|F560|I100)$/;
+  function conferirM210(recs, op, fx, pe) {
+    const r0 = recs[0];
+    const reg0110 = recs.find((r) => r.reg === '0110');
+    const regime = reg0110 ? get(reg0110, 2) : '';
+    if (!/^[123]$/.test(regime)) return;
+    const coop = /^0[14]$/.test(get(r0, 13));
+    const aliq4 = (n) => n.toFixed(4).replace('.', ',');
+    const IMP = [
+      { nome: 'PIS', apur: 'M200', det: 'M210', basica: { '1,6500': '01', '0,6500': '51' } },
+      { nome: 'COFINS', apur: 'M600', det: 'M610', basica: { '7,6000': '01', '3,0000': '51' } },
+    ];
+    // [registro, VL_ITEM, CST_PIS, BC_PIS, ALIQ_PIS, CST_COFINS, BC_COFINS, ALIQ_COFINS] — lado único: [reg, item, cst, bc, aliq, imposto]
+    const esperado = { PIS: new Map(), COFINS: new Map() };
+    const problemas = [];
+    let indEscri = '', c100 = null, a100 = null;
+    const somar = (imp, cst, aliq, item, bc, r) => {
+      if (cst !== '01' && cst !== '02' && cst !== '03' && cst !== '05') return;
+      if (cst === '03' || cst === '05') { problemas.push(`CST ${cst} (${r.reg}, linha ${r.line})`); return; }
+      const t = IMP.find((x) => x.nome === imp);
+      const a = aliq4(toNum(aliq));
+      let cod;
+      if (cst === '01') {
+        cod = t.basica[a];
+        if (cod === '01' && regime === '2') cod = null;
+        if (cod === '51' && regime === '1') cod = null;
+        if (!cod) { problemas.push(`${imp} CST 01 com alíquota ${a}% (${r.reg}, linha ${r.line})`); return; }
+      } else cod = regime === '2' ? '52' : '02';
+      const k = `${cod}|${a}`;
+      const e = esperado[imp].get(k) || { cod, aliq: a, rec: 0, bc: 0, itens: 0 };
+      e.rec += toNum(item); e.bc += toNum(bc); e.itens++;
+      esperado[imp].set(k, e);
+    };
+    for (const r of recs) {
+      if (r.del) continue;
+      if (r.reg === 'C010') indEscri = get(r, 3);
+      else if (r.reg === 'C100') c100 = r;
+      else if (r.reg === 'A100') a100 = r;
+      else if (REG_RECEITA_FORA.test(r.reg)) { problemas.push(`registro ${r.reg} (não conferido aqui)`); }
+      else if (r.reg === 'A170') {
+        if (!a100 || get(a100, 2) !== '1') continue;
+        somar('PIS', get(r, 9), get(r, 11), get(r, 5), get(r, 10), r);
+        somar('COFINS', get(r, 13), get(r, 15), get(r, 5), get(r, 14), r);
+      } else if (r.reg === 'C170') {
+        if (!c100 || get(c100, 2) !== '1') continue;
+        if (get(c100, 5) === '55' && indEscri !== '2') continue;
+        somar('PIS', get(r, 25), get(r, 27), get(r, 7), get(r, 26), r);
+        somar('COFINS', get(r, 31), get(r, 33), get(r, 7), get(r, 32), r);
+      } else if (r.reg === 'C175') {
+        somar('PIS', get(r, 5), get(r, 7), get(r, 3), get(r, 6), r);
+        somar('COFINS', get(r, 11), get(r, 13), get(r, 3), get(r, 12), r);
+      } else if (r.reg === 'C181' || r.reg === 'C185') {
+        if (indEscri !== '1') continue;
+        somar(r.reg === 'C181' ? 'PIS' : 'COFINS', get(r, 2), get(r, 7), get(r, 4), get(r, 6), r);
+      } else if (r.reg === 'D201' || r.reg === 'D205') {
+        somar(r.reg === 'D201' ? 'PIS' : 'COFINS', get(r, 2), get(r, 5), get(r, 3), get(r, 4), r);
+      }
+    }
+
+    let novos = recs;
+    for (const t of IMP) {
+      const exp = esperado[t.nome];
+      const iApur = novos.findIndex((r) => r.reg === t.apur && !r.del);
+      if (iApur < 0) continue;
+      const dets = novos.filter((r) => r.reg === t.det && !r.del);
+      const atual = new Map(dets.map((r) => [`${get(r, 2)}|${aliq4(toNum(get(r, 8)))}`, r]));
+      const difs = [];
+      for (const [k, e] of exp) {
+        const r = atual.get(k);
+        if (!r) difs.push(`falta ${t.det} COD_CONT ${e.cod} alíquota ${e.aliq}% (receita ${fmt(e.rec)}, base ${fmt(e.bc)}, ${e.itens} item(ns))`);
+        else if (difere(toNum(get(r, 3)), e.rec) || difere(toNum(get(r, 4)), e.bc)) difs.push(`${t.det} ${e.cod} ${e.aliq}%: receita ${get(r, 3)} → ${fmt(e.rec)}, base ${get(r, 4)} → ${fmt(e.bc)}`);
+      }
+      for (const [k, r] of atual) if (!exp.has(k) && /^(0[12]|5[12])$/.test(get(r, 2))) difs.push(`${t.det} ${get(r, 2)} ${get(r, 8)}% sem documentos com esse CST/alíquota`);
+      if (!difs.length) continue;
+
+      const comAjuste = dets.some((r) => r.f.length !== 16 || [5, 6, 9, 10, 12, 13, 14, 15].some((k) => toNum(get(r, k)) !== 0) || !/^(0[12]|5[12])$/.test(get(r, 2)));
+      const motivo = !op.corrigirM210 ? 'correção desligada' : coop ? 'sociedade cooperativa' : problemas.length ? `há ${problemas[0]}${problemas.length > 1 ? ` e mais ${problemas.length - 1}` : ''}` : comAjuste ? `os ${t.det} têm ajustes, diferimento, quantidade ou outros códigos` : '';
+      if (motivo) {
+        pe('erro', `Apuração ${t.nome}`, `${t.det} não bate com os documentos: ${difs.slice(0, 4).join('; ')}${difs.length > 4 ? '…' : ''}`, dets[0] ? dets[0].line : novos[iApur].line, t.det,
+          `Não corrigido automaticamente (${motivo}). Use "Apuração > Gerar Apuração" no PVA ou corrija o bloco M no ERP.`);
+        continue;
+      }
+
+      // Recria os detalhamentos a partir dos documentos
+      const apur = novos[iApur];
+      const antes = { nc: toNum(get(apur, 2)), cum: toNum(get(apur, 9)), rec: get(apur, 13) };
+      const linhas = [];
+      for (const e of [...exp.values()].sort((a, b) => (a.cod + a.aliq).localeCompare(b.cod + b.aliq))) {
+        const bc = round2(e.bc);
+        const cont = round2((bc * toNum(e.aliq)) / 100);
+        const ex = atual.get(`${e.cod}|${e.aliq}`);
+        const f = [t.det, e.cod, fmt(e.rec), fmt(bc), '0', '0', fmt(bc), e.aliq, '', '', fmt(cont), '0', '0', '0', '0', fmt(cont)];
+        linhas.push(ex ? Object.assign(ex, { f }) : { reg: t.det, f, line: null, bloco: 'M' });
+      }
+      dets.forEach((r) => { if (!linhas.includes(r)) r.del = true; });
+      // posição: logo após o M200/M205 (sem ajustes, os M210 não têm filhos)
+      const resto = novos.filter((r) => !linhas.includes(r));
+      let pos = resto.indexOf(apur) + 1;
+      while (pos < resto.length && /^M[26]05$/.test(resto[pos].reg)) pos++;
+      novos = [...resto.slice(0, pos), ...linhas, ...resto.slice(pos)];
+
+      const nc = round2(linhas.filter((r) => /^0/.test(get(r, 2))).reduce((s, r) => s + toNum(get(r, 16)), 0));
+      const cum = round2(linhas.filter((r) => /^5/.test(get(r, 2))).reduce((s, r) => s + toNum(get(r, 16)), 0));
+      const v = (k) => toNum(get(apur, k));
+      set(apur, 2, fmt(nc)); set(apur, 9, fmt(cum));
+      set(apur, 5, fmt(v(2) - v(3) - v(4))); set(apur, 8, fmt(v(5) - v(6) - v(7)));
+      set(apur, 12, fmt(v(9) - v(10) - v(11))); set(apur, 13, fmt(v(8) + v(12)));
+      fx('Bloco M recalculado', `${t.det} refeito pelos documentos: ${difs.join('; ')}`, apur.line, t.det);
+      const delta = round2(toNum(get(apur, 13)) - toNum(antes.rec));
+      if (delta !== 0) pe('aviso', 'Impacto fiscal', `${t.apur}: ${t.nome} a recolher ${antes.rec} → ${get(apur, 13)} (${delta > 0 ? '+' : ''}${fmt(delta)}) após refazer o ${t.det} pelos documentos`, apur.line, t.apur,
+        'Confira o DARF/DCTFWeb antes de transmitir.');
+    }
+    return novos.filter((r) => !r.del);
+  }
+
   // --------------- EFD-Contribuições: M100/M500 para cada alíquota de crédito
   // Regra do PVA: para cada tipo de crédito e alíquota informados nos documentos
   // com CST 50 a 66 deve existir um M100 (PIS) / M500 (COFINS).
@@ -493,7 +615,7 @@
       'B510': [61, 6, 'IND_PROF C1*=0;1|IND_ESC C1*=0;1|IND_SOC C1*=0;1|CPF N11*|NOME C100'],
       'B990': [62, 2, 'QTD_LIN_B N'],
       'C001': [62, 2, 'IND_MOV C1=0;1'],
-      'C100': [65, 29, 'IND_OPER C1*=0;1|IND_EMIT C1*=0;1|COD_PART C60|COD_MOD C2*=01;1B;04;55;65|COD_SIT N2*=00;01;02;03;04;05;06;07;08;09;10|SER C3|NUM_DOC N9|CHV_NFE C44*|DT_DOC N8*|DT_E_S N8*|VL_DOC N.2|IND_PGTO C1*=0;1;2;9|VL_DESC N.2|VL_ABAT_NT N.2|VL_MERC N.2|IND_FRT C1*=0;1;2;9|VL_FRT N.2|VL_SEG N.2|VL_OUT_DA N.2|VL_BC_ICMS N.2|VL_ICMS N.2|VL_BC_ICMS_ST N.2|VL_ICMS_ST N.2|VL_IPI N.2|VL_PIS N.2|VL_COFINS N.2|VL_PIS_ST N.2|VL_COFINS_ST N.2'],
+      'C100': [65, 29, 'IND_OPER C1*=0;1|IND_EMIT C1*=0;1|COD_PART C60|COD_MOD C2*=01;1B;04;55;65|COD_SIT N2*=00;01;02;03;04;05;06;07;08;09;10|SER C3|NUM_DOC N9|CHV_NFE C44*|DT_DOC N8*|DT_E_S N8*|VL_DOC N.2|IND_PGTO C1*=0;1;2;9|VL_DESC N.2|VL_ABAT_NT N.2|VL_MERC N.2|IND_FRT C1*=0;1;2;3;4;9|VL_FRT N.2|VL_SEG N.2|VL_OUT_DA N.2|VL_BC_ICMS N.2|VL_ICMS N.2|VL_BC_ICMS_ST N.2|VL_ICMS_ST N.2|VL_IPI N.2|VL_PIS N.2|VL_COFINS N.2|VL_PIS_ST N.2|VL_COFINS_ST N.2'],
       'C101': [69, 4, 'VL_FCP_UF_DEST N.2|VL_ICMS_UF_DEST N.2|VL_ICMS_UF_REM N.2'],
       'C105': [71, 3, 'OPER N1*=0;1;2|UF C2*'],
       'C110': [71, 3, 'COD_INF C6|TXT_COMPL C'],
@@ -1012,7 +1134,7 @@
 
   const FMT = {
     ICMS: {
-      '0000': { 4: 'date:DT_INI', 5: 'date:DT_FIN', 7: 'cnpj:CNPJ', 8: 'cpf:CPF', 10: 'ie:IE', 11: 'digits:COD_MUN' },
+      '0000': { 2: 'pad3:COD_VER', 4: 'date:DT_INI', 5: 'date:DT_FIN', 7: 'cnpj:CNPJ', 8: 'cpf:CPF', 10: 'ie:IE', 11: 'digits:COD_MUN' },
       '0005': { 3: 'digits:CEP', 8: 'digits:FONE', 9: 'digits:FAX' },
       '0100': { 3: 'cpf:CPF', 5: 'cnpj:CNPJ', 6: 'digits:CEP', 11: 'digits:FONE', 12: 'digits:FAX', 14: 'digits:COD_MUN' },
       '0150': { 5: 'cnpj:CNPJ', 6: 'cpf:CPF', 7: 'ie:IE', 8: 'digits:COD_MUN' },
@@ -1027,7 +1149,7 @@
       E110: nums(range(2, 15), N_E110),
     },
     CONTRIB: {
-      '0000': { 6: 'date:DT_INI', 7: 'date:DT_FIN', 9: 'cnpj:CNPJ', 11: 'digits:COD_MUN' },
+      '0000': { 2: 'pad3:COD_VER', 6: 'date:DT_INI', 7: 'date:DT_FIN', 9: 'cnpj:CNPJ', 11: 'digits:COD_MUN' },
       '0100': { 3: 'cpf:CPF', 5: 'cnpj:CNPJ', 6: 'digits:CEP', 11: 'digits:FONE', 12: 'digits:FAX', 14: 'digits:COD_MUN' },
       '0140': { 4: 'cnpj:CNPJ', 6: 'ie:IE', 7: 'digits:COD_MUN' },
       '0150': { 5: 'cnpj:CNPJ', 6: 'cpf:CPF', 7: 'ie:IE', 8: 'digits:COD_MUN' },
@@ -1193,6 +1315,7 @@
         else if (kind === 'cnpj' || kind === 'chave') nv = v.replace(/[.\-\/\s]/g, '').toUpperCase();
         else if (kind === 'ie') nv = /^ISENT[OA]$/i.test(v) ? '' : v.replace(/[.\-\/\s]/g, '').toUpperCase();
         else if (kind === 'date') nv = corrigirData(v);
+        else if (kind === 'pad3') nv = /^\d{1,2}$/.test(v) ? v.padStart(3, '0') : v;
         else if (kind === 'num') {
           const res = corrigirNumero(v);
           if (res.ambiguo) { pe('erro', 'Valores', `${r.reg}.${nome} = "${v}": separador decimal ambíguo`, r.line, r.reg, 'No SPED o separador decimal é a vírgula e não há separador de milhar. Ex.: 1234,56'); continue; }
@@ -1325,10 +1448,12 @@
           motivo = `o código não está vigente no período (válido de ${dataBR(ini)}${fim ? ' a ' + dataBR(fim) : ' em diante'})`;
         }
         if (!motivo) continue;
-        // Remove quando não há tabela (nenhum código serve) ou quando o valor é zero (nada é declarado).
-        if (op.corrigirE115 && (!tabela || toNum(valor) === 0)) {
+        // Código inválido nunca é aceito pelo PVA: remove (registro só declaratório, não altera imposto).
+        if (op.corrigirE115) {
           r.del = true;
           fx('Apuração ICMS', `E115 ${cod} (valor ${valor}) removido: ${motivo}. Registro só declaratório — nenhum imposto alterado.`, r.line, 'E115');
+          if (toNum(valor) !== 0 && tabela) pe('aviso', 'Apuração ICMS', `E115 ${cod} removido tinha valor ${valor}: esse valor deixou de ser declarado`, r.line, 'E115',
+            `Se o valor precisa ser declarado a ${uf}, informe-o no E115 com um código vigente (${validos.join(', ')}) e corrija o cadastro no ERP.`);
         } else {
           pe('erro', 'Apuração ICMS', `E115.COD_INF_ADIC "${cod}" inválido: ${motivo}`, r.line, 'E115',
             validos.length ? `Códigos vigentes de ${uf} no período: ${validos.slice(0, 12).join(', ')}${validos.length > 12 ? ` e mais ${validos.length - 12}` : ''}. Corrija no ERP.` : 'Exclua o E115 no ERP.');
@@ -1408,6 +1533,7 @@
       conferirCfopCredito(recs, op, fx, pe, ctx);
       const imp = recalcularBlocoM(recs, ctx, fx, pe);
       recs = recs.filter((r) => !r.del);
+      recs = conferirM210(recs, op, fx, pe) || recs;
       recs = conferirM205(recs, op, fx, pe);
       conferirM100(recs, pe);
       const retirado = { PIS: 0, COFINS: 0 };

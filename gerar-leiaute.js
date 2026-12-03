@@ -39,6 +39,17 @@ for (const r of cat.regras) {
   (valores[TIPO[r.escrituracao]][r.registro] = valores[TIPO[r.escrituracao]][r.registro] || {})[+r.campo_numero] = itens.join(';');
 }
 
+// Correções de listas desatualizadas no catálogo (conferidas em arquivos aceitos pelo PVA).
+// Chave: 'ESCRITURAÇÃO REG campo' → valores válidos, ou null para não conferir o campo.
+const AJUSTES = {
+  'ICMS C100 17': '0;1;2;3;4;9', // IND_FRT: 3 e 4 válidos desde 2018 (transporte próprio do remetente/destinatário)
+};
+for (const [k, v] of Object.entries(AJUSTES)) {
+  const [t, reg, n] = k.split(' ');
+  const o = (valores[t][reg] = valores[t][reg] || {});
+  if (v === null) delete o[+n]; else o[+n] = v;
+}
+
 // Saída: REG: [página, qtd. de campos, 'NOME TIPO[tam][*][.dec][=v1;v2]|...'] — posição i da lista = campo i+2
 let js = '  // <leiaute-guia> gerado por gerar-leiaute.js a partir do catálogo dos Guias Práticos\n';
 js += `  // (EFD ICMS/IPI ${versoes.ICMS}, EFD-Contribuições ${versoes.CONTRIB}). Não editar à mão.\n`;

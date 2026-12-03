@@ -3,6 +3,19 @@
 Todas as mudanças do Corretor SPED, da mais nova para a mais antiga.
 A versão em uso aparece no rodapé do sistema.
 
+## 1.4.0 — 03/12/2026
+
+### Novas correções
+- **M210/M610 conferidos com os documentos:** corrige o erro do PVA "Deverá existir um registro M210/M610 para cada Código de Contribuição Social e Alíquota informados nos documentos com CST de 01 a 05" e as diferenças em VL_REC_BRT e VL_BC_CONT.
+  - Soma os itens com CST 01 e 02 (A170, C170, C175, C181/C185, D201/D205) por código de contribuição (01/51, 02/52) e alíquota, como o PVA faz.
+  - Cria as linhas que faltam, acerta receita e base, recalcula a contribuição e o M200/M600. Se o valor a recolher mudar, aparece no impacto fiscal.
+  - Com ajustes, diferimento, alíquota por quantidade, cooperativa ou outros registros de receita no arquivo, só aponta a pendência.
+- **COD_VER do 0000 com 3 dígitos:** "20" vira "020" (erro "A versão de leiaute apresentada não é válida para o período").
+- **E115 com código inválido é removido mesmo com valor:** o PVA nunca aceita o código. Um aviso mostra o valor que deixou de ser declarado e os códigos vigentes da UF.
+
+### Ajustes
+- IND_FRT 3 e 4 do C100 (EFD ICMS/IPI) não geram mais aviso: a lista do catálogo estava desatualizada.
+
 ## 1.3.1 — 03/12/2026
 
 ### Visual
