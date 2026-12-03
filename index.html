@@ -1,0 +1,1925 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Corretor SPED — EFD ICMS/IPI e EFD-Contribuições</title>
+<style>
+  :root {
+    --bg: #f4f6f9; --card: #fff; --ink: #1b2232; --muted: #687187; --line: #e2e6ed;
+    --brand: #1f5fbf; --brand-dark: #194f9f; --brand-soft: #eaf1fd; --ok: #1d7a46; --ok-soft: #e6f5ec;
+    --err: #b42318; --err-soft: #fdecea; --warn: #9a5a06; --warn-soft: #fef4e2;
+    --radius: 12px; --shadow: 0 1px 2px rgba(16,24,40,.05);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  .falha { background: var(--err-soft); border-color: #f3b8b2; color: var(--err); padding: 14px 18px; font-size: 13.5px; }
+  .falha b { display: block; margin-bottom: 2px; }
+  body { margin: 0; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+  /* cabeçalho */
+  header { background: var(--card); border-bottom: 1px solid var(--line); }
+  header .wrap { display: flex; align-items: center; gap: 14px; padding-top: 16px; padding-bottom: 16px; flex-wrap: wrap; }
+  .logo { width: 38px; height: 38px; border-radius: 9px; background: var(--brand); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 15px; flex: none; }
+  header h1 { font-size: 18px; margin: 0; line-height: 1.2; }
+  header .sub { color: var(--muted); font-size: 13px; }
+  .lock { margin-left: auto; background: var(--ok-soft); color: var(--ok); padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+
+  main.wrap { padding-top: 24px; padding-bottom: 48px; display: flex; flex-direction: column; gap: 18px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+
+  /* área de upload + passos */
+  .hero { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 0; overflow: hidden; }
+  .drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; margin: 16px; padding: 36px 24px; min-height: 220px;
+          border: 2px dashed #bcc7da; border-radius: 10px; background: #fafbfd; text-align: center; cursor: pointer; transition: border-color .15s, background .15s; }
+  .drop:hover, .drop.over { border-color: var(--brand); background: var(--brand-soft); }
+  .drop svg { color: var(--brand); margin-bottom: 4px; }
+  .drop .t1 { font-size: 17px; font-weight: 650; }
+  .drop .t2 { color: var(--muted); font-size: 13px; max-width: 380px; }
+  .drop .btn { margin-top: 10px; }
+  .steps { border-left: 1px solid var(--line); padding: 22px 24px; display: flex; flex-direction: column; gap: 14px; background: #fcfdfe; }
+  .steps h2 { margin: 0; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  .step { display: flex; gap: 12px; align-items: flex-start; }
+  .step .n { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--brand-soft); color: var(--brand); font-weight: 700; font-size: 12px; display: grid; place-items: center; }
+  .step b { display: block; font-size: 14px; }
+  .step span { color: var(--muted); font-size: 13px; }
+  .alert { font-size: 12.5px; color: var(--warn); background: var(--warn-soft); border-radius: 8px; padding: 9px 11px; line-height: 1.45; }
+
+  /* configurações */
+  details.cfg > summary { list-style: none; cursor: pointer; padding: 15px 20px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  details.cfg > summary::-webkit-details-marker { display: none; }
+  details.cfg > summary .tt { font-weight: 650; font-size: 15px; }
+  details.cfg > summary .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--ok-soft); color: var(--ok); }
+  .chip.v { background: var(--warn-soft); color: var(--warn); }
+  details.cfg > summary .chev { margin-left: auto; color: var(--muted); transition: transform .15s; }
+  details.cfg[open] > summary .chev { transform: rotate(180deg); }
+  .cfg-body { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line); }
+  .grp-op { padding: 16px 20px 18px; }
+  .grp-op + .grp-op { border-left: 1px solid var(--line); }
+  .grp-op h3 { margin: 0; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; }
+  .grp-op h3.safe { color: var(--ok); } .grp-op h3.val { color: var(--warn); }
+  .grp-op > p { margin: 2px 0 10px; font-size: 12.5px; color: var(--muted); }
+  .opt { display: flex; gap: 12px; align-items: flex-start; padding: 9px 0; border-top: 1px solid #f0f2f6; cursor: pointer; }
+  .opt:first-of-type { border-top: 0; }
+  .opt b { display: block; font-weight: 600; font-size: 13.5px; }
+  .opt small { display: block; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+  .opt input { appearance: none; -webkit-appearance: none; flex: none; width: 34px; height: 20px; margin: 1px 0 0; border-radius: 999px; background: #cfd5df; position: relative; cursor: pointer; transition: background .15s; }
+  .opt input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: left .15s; }
+  .opt input:checked { background: var(--ok); }
+  .grp-op.v .opt input:checked { background: var(--warn); }
+  .opt input:checked::after { left: 16px; }
+  .opt input:disabled { opacity: .55; cursor: default; }
+  .opt:has(input:disabled) { cursor: default; }
+  .opt.sel { cursor: default; display: block; }
+  .opt.sel select { margin-top: 7px; width: 100%; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; font: inherit; font-size: 13px; background: #fff; }
+
+  /* resultados */
+  .res-h { display: flex; align-items: baseline; gap: 10px; margin: 6px 2px -6px; }
+  .res-h h2 { margin: 0; font-size: 16px; }
+  .res-h span { color: var(--muted); font-size: 13px; }
+  #files { display: flex; flex-direction: column; gap: 16px; }
+  .file { overflow: hidden; }
+  .fhead { padding: 16px 20px; display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
+  .fhead .t { flex: 1; min-width: 260px; }
+  .fhead .t .nm { font-weight: 650; font-size: 15px; word-break: break-all; }
+  .fhead .t .meta { color: var(--muted); font-size: 13px; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 4px; background: var(--brand-soft); color: var(--brand); margin-right: 6px; vertical-align: 1px; }
+  .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  button, .btn { font: inherit; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 8px; padding: 8px 14px; cursor: pointer; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+  button:hover { border-color: #b8c4d8; }
+  button.primary, .btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+  button.primary:hover, .drop:hover .btn.primary { background: var(--brand-dark); }
+  button.ghost { border-color: transparent; color: var(--muted); }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--line); }
+  .stat { padding: 12px 20px; border-right: 1px solid var(--line); }
+  .stat:last-child { border-right: 0; }
+  .stat .v { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .stat .l { color: var(--muted); font-size: 12px; }
+  .stat.ok .v { color: var(--ok); } .stat.err .v { color: var(--err); } .stat.warn .v { color: var(--warn); }
+  .status { padding: 10px 20px; font-weight: 600; font-size: 13px; }
+  .status.good { background: var(--ok-soft); color: var(--ok); }
+  .status.bad { background: var(--err-soft); color: var(--err); }
+  .status.mid { background: var(--warn-soft); color: var(--warn); }
+  .tabs { display: flex; gap: 4px; padding: 8px 16px 0; border-bottom: 1px solid var(--line); overflow-x: auto; }
+  .tabs button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 9px 12px; color: var(--muted); background: none; white-space: nowrap; }
+  .tabs button.on { color: var(--brand); border-bottom-color: var(--brand); }
+  .toolbar { display: flex; gap: 8px; padding: 12px 20px; flex-wrap: wrap; align-items: center; }
+  .toolbar input { flex: 1; min-width: 200px; padding: 8px 11px; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
+  .toolbar select { padding: 8px; border: 1px solid var(--line); border-radius: 8px; font: inherit; background: #fff; }
+  .list { max-height: 560px; overflow: auto; padding: 0 20px 18px; }
+  details.grp { border: 1px solid var(--line); border-radius: 8px; margin-bottom: 8px; }
+  details.grp summary { padding: 9px 12px; cursor: pointer; font-weight: 600; display: flex; gap: 8px; align-items: center; }
+  details.grp summary .n { margin-left: auto; color: var(--muted); font-weight: 500; font-size: 12px; }
+  .row { display: grid; grid-template-columns: 74px 56px 1fr; gap: 10px; padding: 8px 12px; border-top: 1px solid var(--line); font-size: 13px; }
+  .row .ln { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .row .rg { font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: var(--brand); }
+  .row .dica { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .pill { font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 999px; }
+  .pill.erro { background: var(--err-soft); color: var(--err); }
+  .pill.aviso { background: var(--warn-soft); color: var(--warn); }
+  .pill.fix { background: var(--ok-soft); color: var(--ok); }
+  pre.preview { margin: 12px 20px 18px; max-height: 520px; overflow: auto; background: #0f1623; color: #d7e0f0; padding: 12px; border-radius: 8px; font-size: 12px; line-height: 1.45; }
+  .empty { color: var(--muted); padding: 22px; text-align: center; }
+  footer { color: var(--muted); font-size: 12px; text-align: center; padding: 8px 20px 28px; }
+
+  @media (max-width: 860px) {
+    .hero, .cfg-body { grid-template-columns: 1fr; }
+    .steps { border-left: 0; border-top: 1px solid var(--line); }
+    .grp-op + .grp-op { border-left: 0; border-top: 1px solid var(--line); }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .stat:nth-child(2) { border-right: 0; }
+    .stat:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
+    .lock { margin-left: 0; }
+  }
+  details.cfg > summary .hint { color: var(--muted); font-size: 12.5px; }
+  .cli-body { border-top: 1px solid var(--line); padding: 14px 20px 16px; }
+  .cli-tools { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .cli-tools input { flex: 1; min-width: 220px; padding: 8px 11px; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
+  .cli-nota { margin: 10px 0 0; font-size: 12px; color: var(--muted); }
+  .cli-vazio { color: var(--muted); padding: 14px; text-align: center; border: 1px dashed var(--line); border-radius: 8px; }
+  .cli-item { border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; overflow: hidden; }
+  .cli-row { display: grid; grid-template-columns: minmax(0, 2fr) 160px minmax(0, 1.2fr) minmax(0, 1.2fr) auto; gap: 12px; align-items: center; padding: 10px 14px; }
+  .cli-row .nm { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cli-row .mono { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; color: var(--muted); }
+  .cli-row .sm { font-size: 12.5px; color: var(--muted); }
+  .cli-row .btns button { padding: 6px 10px; font-size: 13px; }
+  .badge { display: inline-block; font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--brand-soft); color: var(--brand); }
+  .badge.novo { background: var(--ok-soft); color: var(--ok); }
+  .badge.raiz { background: var(--warn-soft); color: var(--warn); }
+  .clibar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 10px 20px; border-bottom: 1px solid var(--line); background: #fafbfd; font-size: 13px; }
+  .clibar .quem { flex: 1; min-width: 240px; }
+  .clibar button { padding: 6px 12px; font-size: 13px; }
+  .painel-cli { border-bottom: 1px solid var(--line); background: #fcfdfe; }
+  .painel-cli .cfg-body { border-top: 0; }
+  .extras { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border-top: 1px solid var(--line); }
+  .extras > div { padding: 14px 20px 16px; }
+  .extras > div + div { border-left: 1px solid var(--line); }
+  .extras h3 { margin: 0 0 2px; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--brand); }
+  .extras p { margin: 0 0 10px; font-size: 12.5px; color: var(--muted); }
+  .codrec { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+  .codrec label { font-size: 12.5px; color: var(--muted); display: flex; flex-direction: column; gap: 3px; }
+  .codrec input, .extras textarea { font: inherit; font-size: 13px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; }
+  .extras textarea { width: 100%; min-height: 92px; resize: vertical; }
+  .salvo { color: var(--ok); font-size: 12.5px; font-weight: 600; }
+  .pasta { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 14px 20px; }
+  .pasta .ico { font-size: 24px; }
+  .pasta .txt { flex: 1; min-width: 260px; display: flex; flex-direction: column; gap: 2px; }
+  .pasta .txt span { font-size: 13px; color: var(--muted); }
+  .pasta .txt span b { color: var(--text, inherit); }
+  .pasta .auto { font-size: 13px; display: flex; gap: 6px; align-items: center; white-space: nowrap; }
+  .pasta.ok { border-color: var(--ok); }
+  .salvo-em { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 20px 10px; padding: 8px 12px; border-radius: 8px; font-size: 13px; background: var(--ok-soft); color: var(--ok); }
+  .salvo-em.pend { background: var(--warn-soft); color: var(--warn); }
+  .salvo-em button { padding: 5px 10px; font-size: 12.5px; }
+  @media (max-width: 860px) {
+    .cli-row { grid-template-columns: 1fr; gap: 4px; }
+    .extras { grid-template-columns: 1fr; }
+    .extras > div + div { border-left: 0; border-top: 1px solid var(--line); }
+  }
+</style>
+</head>
+<body>
+<script>
+  window.__mostrarFalha = function (msg) {
+    var el = document.getElementById('falha');
+    if (!el) { document.addEventListener('DOMContentLoaded', function () { window.__mostrarFalha(msg); }); return; }
+    el.innerHTML = '<b>Algo deu errado ao carregar ou processar o arquivo.</b>' + String(msg).replace(/[<>&]/g, '') +
+      '<br>Dica: abra o index.html direto no navegador (Chrome ou Edge) com dois cliques.';
+    el.hidden = false;
+  };
+  window.addEventListener('error', function (e) { window.__mostrarFalha(e.message || e); });
+  window.addEventListener('unhandledrejection', function (e) { window.__mostrarFalha((e.reason && e.reason.message) || e.reason); });
+</script>
+<header>
+  <div class="wrap">
+    <div class="logo">SP</div>
+    <div>
+      <h1>Corretor SPED</h1>
+      <div class="sub">EFD ICMS/IPI e EFD-Contribuições — corrige erros e lista as pendências</div>
+    </div>
+    <div class="lock">🔒 Processado no seu computador — nada é enviado</div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="card falha" id="falha" hidden></div>
+  <section class="card hero">
+    <label class="drop" id="drop">
+      <input type="file" id="inp" multiple hidden>
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 18v-6"/><path d="m9.5 14.5 2.5-2.5 2.5 2.5"/></svg>
+      <span class="t1">Arraste os arquivos SPED aqui</span>
+      <span class="t2">Arquivos .txt da EFD ICMS/IPI ou da EFD-Contribuições. Pode enviar vários de uma vez — o tipo é reconhecido automaticamente.</span>
+      <span class="btn primary">Escolher arquivos</span>
+    </label>
+    <div class="steps">
+      <h2>Como funciona</h2>
+      <div class="step"><div class="n">1</div><div><b>Carregue o arquivo</b><span>O sistema corrige o que é seguro e aponta o resto.</span></div></div>
+      <div class="step"><div class="n">2</div><div><b>Revise as pendências</b><span>São os pontos que dependem do ERP ou dos documentos fiscais.</span></div></div>
+      <div class="step"><div class="n">3</div><div><b>Baixe e valide no PVA</b><span>Importe o arquivo corrigido e valide antes de transmitir.</span></div></div>
+      <div class="alert">⚠ A assinatura digital é removida do arquivo corrigido: <b>assine novamente no PVA</b> antes de transmitir.</div>
+    </div>
+  </section>
+
+  <section class="card pasta" id="pasta">
+    <div class="ico">📁</div>
+    <div class="txt">
+      <b>Pasta de saída por empresa</b>
+      <span id="pastaInfo">Escolha uma pasta (ex.: "SPED Corrigidos"). Ao validar, o arquivo corrigido é salvo nela dentro de uma subpasta com o nome da empresa.</span>
+    </div>
+    <label class="auto"><input type="checkbox" id="pastaAuto" checked> Salvar ao validar</label>
+    <button id="pastaEscolher" class="primary">Escolher pasta</button>
+  </section>
+
+  <details class="card cfg" id="clientes" open>
+    <summary>
+      <span class="tt">Clientes</span>
+      <span class="chips"><span class="chip" id="chipCli"></span></span>
+      <span class="hint">Os ajustes são salvos pelo CNPJ e aplicados automaticamente ao carregar o arquivo de cada cliente</span>
+      <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </summary>
+    <div class="cli-body">
+      <div class="cli-tools">
+        <input type="search" id="cliBusca" placeholder="Buscar cliente por nome ou CNPJ…">
+        <button id="cliExportar" title="Salvar todos os clientes num arquivo (cópia de segurança ou para usar em outro computador)">⬇ Exportar clientes</button>
+        <label class="btn" title="Carregar clientes de um arquivo exportado antes">⬆ Importar clientes<input type="file" id="cliImportar" accept=".json,application/json" hidden></label>
+      </div>
+      <div id="cliLista"></div>
+      <p class="cli-nota">Os clientes ficam guardados neste navegador, só neste computador. Use "Exportar clientes" para ter uma cópia de segurança ou levar para outro computador.</p>
+    </div>
+  </details>
+
+  <details class="card cfg" id="opts">
+    <summary>
+      <span class="tt">Padrão para clientes novos</span>
+      <span class="chips"><span class="chip" id="chipSeg"></span><span class="chip v" id="chipVal"></span></span>
+      <span class="hint">Usado quando aparece um CNPJ que ainda não tem cadastro</span>
+      <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </summary>
+    <div id="optsPadrao"></div>
+  </details>
+
+  <div class="res-h" id="resH" hidden><h2>Resultados</h2><span id="resN"></span><button id="zipTodos" style="margin-left:auto" title="Um .zip com todos os arquivos corrigidos, separados em pastas por empresa">📦 Baixar todos (.zip por empresa)</button></div>
+  <div id="files"></div>
+</main>
+<footer>Corretor SPED v<span id="ver"></span> · regras: leiaute do Guia Prático EFD ICMS/IPI e EFD-Contribuições</footer>
+
+<script id="motor">
+/*
+ * Corretor SPED — motor de validação e correção
+ * EFD ICMS/IPI e EFD-Contribuições
+ *
+ * Funciona no navegador (window.SpedEngine) e no Node (require).
+ * Todo o processamento é local: nenhum dado sai da máquina.
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.SpedEngine = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  const VERSION = '1.0.0';
+  const MAX_LOG_POR_CATEGORIA = 3000;
+
+  const TIPOS = {
+    ICMS: { nome: 'EFD ICMS/IPI', blocos: ['0', 'B', 'C', 'D', 'E', 'G', 'H', 'K', '1', '9'] },
+    CONTRIB: { nome: 'EFD-Contribuições', blocos: ['0', 'A', 'C', 'D', 'F', 'I', 'M', 'P', '1', '9'] },
+  };
+
+  const OPCOES_PADRAO = {
+    reordenarBlocos: true,        // coloca blocos na ordem do leiaute e recria X001/X990
+    recalcularTotais: true,       // recalcula X990, 9900, 9990, 9999
+    removerNaoReferenciados: true,// remove 0150/0190/0200/0400/0450/0460 sem uso
+    corrigirCanceladas: true,     // C100 cancelada/denegada/inutilizada: limpa campos e filhos
+    corrigirFormatos: true,       // CNPJ/CPF/CEP com pontuação, datas, decimais com ponto
+    recalcularC100: false,        // ajusta BC/ICMS/ST/IPI do C100 pela soma dos C190
+    recalcularApuracao: false,    // recalcula E110 (ICMS) e M200/M600 (Contribuições)
+    ajustarM205: true,            // gera/ajusta M205/M605 para bater com M200/M600 campos 08 e 12
+    cstMonofasicoSemCredito: true,// C170 monofásico com CST 50-56, alíquota e crédito zero → CST 70 (não altera valores)
+    corrigirCstMonofasico: true,  // idem, quando houve crédito tomado: retira o crédito e recalcula o bloco M
+    corrigirCfopSemCredito: true, // CST 50-66 em CFOP que não gera crédito (bonificação etc.) → CST 98 e recalcula o bloco M
+    // C170 com CST 50-56 e alíquota zero (não monofásico):
+    // 'pendencia' | 'cst70' (sem crédito) | 'aliquotaBasica' (1,65%/7,6%) | 'misto' (uso e consumo → 70, demais → alíquota básica)
+    cstCreditoAliquotaZero: 'cst70',
+  };
+
+  // ------------------------------------------- EFD-Contribuições: M205/M605
+  // Códigos de receita (DARF) mais usados. COD_REC tem 6 posições: código + variação.
+  const COD_REC = {
+    M200: { '08': ['691201', 'PIS não cumulativo'], '12': ['810902', 'PIS cumulativo'] },
+    M600: { '08': ['585601', 'COFINS não cumulativa'], '12': ['217201', 'COFINS cumulativa'] },
+  };
+  const NOME_CAMPO = { '08': 'VL_CONT_NC_REC (campo 08)', '12': 'VL_CONT_CUM_REC (campo 12)' };
+
+  function conferirM205(recs, op, fx, pe) {
+    const inserir = new Map();
+    for (let i = 0; i < recs.length; i++) {
+      const r = recs[i];
+      if (r.reg !== 'M200' && r.reg !== 'M600') continue;
+      const pai = r.reg;
+      const filhoReg = pai === 'M200' ? 'M205' : 'M605';
+      const pre = pai.slice(0, 2);
+      const imp = pai === 'M200' ? 'PIS' : 'COFINS';
+      const filhos = [];
+      for (let j = i + 1; j < recs.length && recs[j].reg.startsWith(pre) && recs[j].reg !== pai; j++) filhos.push(recs[j]);
+      const detalhes = filhos.filter((c) => c.reg === filhoReg);
+      detalhes.forEach((c) => { const n = get(c, 2); if (/^\d$/.test(n)) { set(c, 2, '0' + n); fx('Formatação', `${filhoReg}.NUM_CAMPO "${n}" → "0${n}"`, c.line, filhoReg); } });
+      // Código de receita do regime errado (ex.: 8109 cumulativo informado no campo 08, não cumulativo)
+      const CUMUL = pai === 'M200' ? '8109' : '2172', NCUM = pai === 'M200' ? '6912' : '5856';
+      detalhes.forEach((c) => {
+        const n = get(c, 2), cod = get(c, 3);
+        if (n === '08' && cod.startsWith(CUMUL)) pe('aviso', 'Códigos de receita', `${filhoReg}: código ${cod.slice(0, 4)}-${cod.slice(4)} é do regime cumulativo, mas está no campo 08 (contribuição não cumulativa)`, c.line, filhoReg, `Para o regime não cumulativo o código usual é ${NCUM}-01. Confira o código usado no DARF/DCTFWeb.`);
+        if (n === '12' && cod.startsWith(NCUM)) pe('aviso', 'Códigos de receita', `${filhoReg}: código ${cod.slice(0, 4)}-${cod.slice(4)} é do regime não cumulativo, mas está no campo 12 (contribuição cumulativa)`, c.line, filhoReg, `Para o regime cumulativo o código usual é ${CUMUL}. Confira o código usado no DARF/DCTFWeb.`);
+      });
+
+      for (const campo of ['08', '12']) {
+        const alvo = round2(toNum(get(r, +campo)));
+        const doCampo = detalhes.filter((c) => get(c, 2) === campo && !c.del);
+        const soma = round2(doCampo.reduce((s, c) => s + toNum(get(c, 4)), 0));
+        if (!difere(alvo, soma)) continue;
+        const msgPVA = `${imp}: soma dos ${filhoReg} do campo ${campo} = ${fmt(soma)}, mas ${pai}.${NOME_CAMPO[campo]} = ${fmt(alvo)}`;
+        if (!op.ajustarM205) {
+          pe('erro', `Apuração ${imp}`, msgPVA, r.line, pai, `Informe ${filhoReg} com NUM_CAMPO ${campo}, código de receita do DARF e VL_DEBITO = ${fmt(alvo)}, ou ative "Ajustar M205/M605".`);
+          continue;
+        }
+        if (!doCampo.length) {
+          const [codPadrao, desc] = COD_REC[pai][campo];
+          const chaveCli = (pai === 'M200' ? 'pis' : 'cofins') + (campo === '08' ? 'NC' : 'Cum');
+          const codCli = op.codRec && String(op.codRec[chaveCli] || '').replace(/\D/g, '');
+          const cod = codCli && codCli.length === 6 ? codCli : codPadrao;
+          const novo = { reg: filhoReg, f: [filhoReg, campo, cod, fmt(alvo)], bloco: 'M', line: null };
+          const ancora = detalhes.length ? detalhes[detalhes.length - 1] : r;
+          if (!inserir.has(ancora)) inserir.set(ancora, []);
+          inserir.get(ancora).push(novo);
+          fx('Apuração (M205/M605)', `${filhoReg} incluído: NUM_CAMPO ${campo}, COD_REC ${cod} (${desc}), VL_DEBITO ${fmt(alvo)} — ${msgPVA}`, r.line, filhoReg);
+          pe('aviso', 'Códigos de receita', `${filhoReg} gerado com código de receita ${cod.slice(0, 4)}-${cod.slice(4)} (${desc})`, r.line, filhoReg, 'Confirme se é o código que a empresa usa no DARF/DCTFWeb (ex.: instituições financeiras e outras atividades têm códigos próprios).');
+        } else if (alvo === 0) {
+          doCampo.forEach((c) => (c.del = true));
+          fx('Apuração (M205/M605)', `${doCampo.length} ${filhoReg} do campo ${campo} removido(s): ${pai}.${NOME_CAMPO[campo]} é zero`, doCampo[0].line, filhoReg);
+        } else if (doCampo.length === 1) {
+          const c = doCampo[0];
+          fx('Apuração (M205/M605)', `${filhoReg} (NUM_CAMPO ${campo}, COD_REC ${get(c, 3)}): VL_DEBITO ${get(c, 4) || '0'} → ${fmt(alvo)}`, c.line, filhoReg);
+          set(c, 4, fmt(alvo));
+        } else {
+          pe('erro', `Apuração ${imp}`, msgPVA + ` (há ${doCampo.length} ${filhoReg} para esse campo)`, doCampo[0].line, filhoReg, 'Com mais de um código de receita não dá para saber como dividir o valor: ajuste os VL_DEBITO manualmente.');
+        }
+      }
+    }
+    if (!inserir.size) return recs;
+    const out = [];
+    for (const r of recs) {
+      out.push(r);
+      if (inserir.has(r)) out.push(...inserir.get(r));
+    }
+    return out;
+  }
+
+  // ------------------------------- EFD-Contribuições: crédito em monofásicos
+  // Prefixos de NCM sujeitos à incidência monofásica (combustíveis, fármacos,
+  // perfumaria/higiene, pneus, bebidas frias, veículos). Lista de referência,
+  // não exaustiva (autopeças - Anexos I e II da Lei 10.485/2002 - não incluídas).
+  const NCM_MONO = [
+    ['27101259', 'combustível'], ['2710125', 'combustível'], ['27101921', 'combustível'], ['27101911', 'combustível'],
+    ['27111910', 'combustível'], ['271112', 'combustível'], ['271113', 'combustível'], ['2207', 'combustível (álcool)'], ['38260000', 'combustível (biodiesel)'],
+    ['3001', 'farmacêutico'], ['3003', 'farmacêutico'], ['3004', 'farmacêutico'], ['30021', 'farmacêutico'], ['30063', 'farmacêutico'], ['30066', 'farmacêutico'],
+    ['3303', 'perfumaria'], ['3304', 'perfumaria/higiene'], ['3305', 'higiene'], ['3307', 'perfumaria/higiene'], ['34011190', 'higiene'], ['34012010', 'higiene'], ['96032100', 'higiene'],
+    ['4011', 'pneu'], ['4013', 'câmara de ar'],
+    ['2106901', 'bebida'], ['2201', 'bebida'], ['2202', 'bebida'], ['2203', 'bebida'],
+    ['8701', 'veículo'], ['8702', 'veículo'], ['8703', 'veículo'], ['8704', 'veículo'], ['8705', 'veículo'], ['8706', 'veículo'], ['8711', 'veículo'],
+  ];
+  const DESC_MONO = /\b(GASOLINA|DIESEL|ETANOL|QUEROSENE|BIODIESEL|GLP|GAS LIQUEFEITO)\b/;
+  const CFOP_REVENDA = new Set(['1102', '2102', '3102', '1113', '2113', '1117', '2117', '1118', '2118', '1121', '2121', '1403', '2403', '1652', '2652']);
+  const CST_CREDITO = /^5[0-6]$/;
+
+  // Natureza da base de crédito (NAT_BC_CRED) que o PVA atribui pelo CFOP.
+  // Usada para achar o M105/M505 em que a base do item foi somada.
+  const NAT_POR_CFOP = {};
+  ['1102', '2102', '3102', '1113', '2113', '1117', '2117', '1118', '2118', '1121', '2121', '1403', '2403', '1652', '2652'].forEach((c) => (NAT_POR_CFOP[c] = '01'));
+  ['1101', '2101', '3101', '1111', '2111', '1116', '2116', '1120', '2120', '1122', '2122', '1401', '2401', '1651', '2651', '1556', '2556'].forEach((c) => (NAT_POR_CFOP[c] = '02'));
+  ['1201', '2201', '1202', '2202', '1410', '2410', '1411', '2411', '1660', '2660', '1661', '2661'].forEach((c) => (NAT_POR_CFOP[c] = '12'));
+
+  // lado = [CST, VL_BC, ALIQ, QUANT_BC, ALIQ_QUANT, VL, nome, campo no C100]
+  const LADOS_C170 = [[25, 26, 27, 28, 29, 30, 'PIS', 26], [31, 32, 33, 34, 35, 36, 'COFINS', 27]];
+
+  function novoContexto(recs) {
+    const pais = new Map();
+    let c100 = null;
+    for (const r of recs) { if (r.reg === 'C100') c100 = r; else if (r.reg === 'C170') pais.set(r, c100); }
+    return { pais, retirados: [] };
+  }
+
+  // Troca o CST, zera base/alíquota/valor e registra o que saiu para ajustar o bloco M.
+  function retirarCredito(ctx, r, l, novoCst) {
+    const cstAnt = get(r, l[0]);
+    const bc = toNum(get(r, l[1]));
+    const aliq = toNum(get(r, l[2]));
+    const vl = toNum(get(r, l[5]));
+    set(r, l[0], novoCst); set(r, l[1], '0,00'); set(r, l[2], '0,0000'); set(r, l[3], ''); set(r, l[4], ''); set(r, l[5], '0,00');
+    const pai = ctx.pais.get(r);
+    if (pai && vl) set(pai, l[7], fmt(Math.max(0, toNum(get(pai, l[7])) - vl)));
+    const nat = NAT_POR_CFOP[get(r, 11)];
+    if (bc > 0 && aliq > 0) ctx.retirados.push({ imp: l[6], nat, cst: cstAnt, aliq, bc, vl, line: r.line });
+    return vl;
+  }
+
+  function conferirMonofasicos(recs, op, fx, pe, ctx) {
+    const itens = new Map();
+    for (const r of recs) if (r.reg === '0200') itens.set(get(r, 2), { ncm: get(r, 8), desc: get(r, 3) });
+    for (const r of recs) {
+      if (r.reg !== 'C170') continue;
+      const cfop = get(r, 11);
+      if (!CFOP_REVENDA.has(cfop)) continue;
+      const cstP = get(r, 25), cstC = get(r, 31);
+      if (!CST_CREDITO.test(cstP) && !CST_CREDITO.test(cstC)) continue;
+      const it = itens.get(get(r, 3)) || { ncm: '', desc: get(r, 4) };
+      const desc = (it.desc || get(r, 4) || '').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+      let motivo = null;
+      const hit = it.ncm && NCM_MONO.find(([p]) => it.ncm.startsWith(p));
+      if (hit) motivo = `NCM ${it.ncm} — ${hit[1]}`;
+      else if (!it.ncm && DESC_MONO.test(desc)) motivo = `descrição "${it.desc || get(r, 4)}"`;
+      if (!motivo) continue;
+
+      const rotulo = `C170 item ${get(r, 2)} (${get(r, 3)} ${it.desc || get(r, 4)})`;
+      // lado = [CST, VL_BC, ALIQ, QUANT_BC, ALIQ_QUANT, VL, nome]
+      const comCst = LADOS_C170.filter((l) => CST_CREDITO.test(get(r, l[0])));
+      const semCredito = comCst.filter((l) => toNum(get(r, l[2])) === 0 && toNum(get(r, l[4])) === 0 && toNum(get(r, l[5])) === 0);
+      const comCredito = comCst.filter((l) => !semCredito.includes(l));
+      const zerar = (l) => retirarCredito(ctx, r, l, '70');
+
+      // 1) CST de crédito com alíquota zero e nenhum crédito: troca segura (não muda valores)
+      if (semCredito.length) {
+        if (op.cstMonofasicoSemCredito) {
+          const antes = semCredito.map((l) => `${l[6]} ${get(r, l[0])}`).join(', ');
+          semCredito.forEach(zerar);
+          fx('CST monofásico', `${rotulo}: ${antes} → CST 70 (revenda de monofásico, sem crédito tomado — nenhum valor de imposto alterado)`, r.line, 'C170');
+        } else {
+          pe('aviso', 'CST monofásico', `${rotulo}: CST ${semCredito.map((l) => `${l[6]} ${get(r, l[0])}`).join(', ')} com alíquota zero em revenda de produto monofásico — ${motivo}`, r.line, 'C170',
+            'Use CST 70 (aquisição sem direito a crédito). Com CST 50 e alíquota zero o PVA exige um M100/M500 de alíquota zero.');
+        }
+      }
+      // 2) Crédito efetivamente tomado em produto monofásico: decisão do contribuinte
+      if (comCredito.length) {
+        const credito = comCredito.reduce((s, l) => s + toNum(get(r, l[5])), 0);
+        const csts = comCredito.map((l) => `${l[6]} ${get(r, l[0])}`).join(' / ');
+        if (op.corrigirCstMonofasico) {
+          comCredito.forEach(zerar);
+          fx('CST monofásico', `${rotulo}: ${csts} → CST 70 (revenda de monofásico, sem direito a crédito); crédito de ${fmt(credito)} retirado do documento — bloco M recalculado`, r.line, 'C170');
+        } else {
+          pe('aviso', 'CST monofásico', `${rotulo}: CST ${csts} (com direito a crédito) em aquisição para revenda (CFOP ${cfop}) de produto monofásico — ${motivo}. Crédito tomado: ${fmt(credito)}`, r.line, 'C170',
+            'Revenda de produto monofásico não gera crédito: o CST correto é 70 (aquisição sem direito a crédito). Ative "CST de monofásicos com crédito" para corrigir e recalcular o bloco M.');
+        }
+      }
+    }
+  }
+
+  // ------- EFD-Contribuições: CST de crédito (50-56) com alíquota zero
+  const CFOP_USO_CONSUMO = new Set(['1556', '2556', '3556', '1407', '2407']);
+  const ALIQ_BASICA = { PIS: 1.65, COFINS: 7.6 };
+  function tratarAliquotaZero(recs, op, fx, pe, ctx) {
+    const modo = op.cstCreditoAliquotaZero || 'cst70';
+    if (modo === 'pendencia') return;
+    const LADOS = [[25, 26, 27, 28, 29, 30, 'PIS', 26], [31, 32, 33, 34, 35, 36, 'COFINS', 27]];
+    let c100 = null;
+    const itens70 = new Set(), itensCred = new Set();
+    const credito = { PIS: 0, COFINS: 0 };
+    for (const r of recs) {
+      if (r.reg === 'C100') { c100 = r; continue; }
+      if (r.reg !== 'C170') continue;
+      const cfop = get(r, 11);
+      const acao = modo === 'misto' ? (CFOP_USO_CONSUMO.has(cfop) ? 'cst70' : 'aliquotaBasica') : modo;
+      const rotulo = `C170 item ${get(r, 2)} (${get(r, 3)} ${get(r, 4)}) CFOP ${cfop}`;
+      for (const l of LADOS) {
+        const cst = get(r, l[0]);
+        if (!/^5[0-6]$/.test(cst)) continue;
+        if (toNum(get(r, l[2])) !== 0 || toNum(get(r, l[4])) !== 0 || toNum(get(r, l[5])) !== 0) continue;
+        if (acao === 'cst70') {
+          retirarCredito(ctx, r, l, '70');
+          fx('CST crédito alíquota zero', `${rotulo}: ${l[6]} CST ${cst} com alíquota zero → CST 70 (sem direito a crédito)`, r.line, 'C170');
+          itens70.add(r);
+        } else {
+          let bc = toNum(get(r, l[1]));
+          if (bc === 0) bc = round2(toNum(get(r, 7)) - toNum(get(r, 8)));
+          const aliq = ALIQ_BASICA[l[6]];
+          const vl = round2((bc * aliq) / 100);
+          set(r, l[1], fmt(bc)); set(r, l[2], aliq.toFixed(4).replace('.', ',')); set(r, l[3], ''); set(r, l[4], ''); set(r, l[5], fmt(vl));
+          if (c100) set(c100, l[7], fmt(toNum(get(c100, l[7])) + vl));
+          credito[l[6]] += vl;
+          fx('CST crédito alíquota zero', `${rotulo}: ${l[6]} alíquota 0 → ${aliq.toFixed(2).replace('.', ',')}% sobre ${fmt(bc)} = crédito ${fmt(vl)}`, r.line, 'C170');
+          itensCred.add(r);
+        }
+      }
+    }
+    const tot = round2(credito.PIS + credito.COFINS);
+    const qtdCred = itensCred.size, qtd70 = itens70.size;
+    if (qtdCred) pe('aviso', 'Refazer apuração', `Crédito incluído em ${qtdCred} item(ns) de C170: PIS ${fmt(credito.PIS)} + COFINS ${fmt(credito.COFINS)} = ${fmt(tot)}. O bloco M ainda não reflete esse crédito.`, null, 'M100',
+      'Importe o arquivo no PVA e use "Apuração > Gerar Apuração" para refazer M100/M105, M500/M505, M200/M600 e M205/M605. Depois valide.');
+    if (qtd70) pe('aviso', 'CST crédito alíquota zero', `${qtd70} item(ns) de C170 com CST de crédito e alíquota zero passaram a CST 70 (sem crédito).`, null, 'C170', 'Nenhum valor mudou. Confirme que esses itens realmente não dão direito a crédito.');
+  }
+
+  // ---- EFD-Contribuições: CST de crédito com CFOP que não gera crédito
+  // Entradas sem custo de aquisição ou que não são compras (bonificação, brinde,
+  // amostra, demonstração, conserto, comodato, vasilhame, retornos de remessa).
+  const CFOP_SEM_CREDITO = {
+    '910': 'bonificação, doação ou brinde', '911': 'amostra grátis', '912': 'demonstração', '913': 'retorno de demonstração',
+    '914': 'retorno de exposição/feira', '915': 'remessa para conserto', '916': 'retorno de conserto', '920': 'vasilhame/sacaria',
+    '921': 'retorno de vasilhame/sacaria', '904': 'retorno de venda fora do estabelecimento', '906': 'retorno de depósito',
+    '907': 'retorno simbólico de depósito', '908': 'comodato', '909': 'retorno de comodato',
+  };
+  function conferirCfopCredito(recs, op, fx, pe, ctx) {
+    for (const r of recs) {
+      if (r.reg !== 'C170') continue;
+      const cfop = get(r, 11);
+      if (!/^[123]/.test(cfop)) continue;
+      const desc = CFOP_SEM_CREDITO[cfop.slice(1)];
+      if (!desc) continue;
+      const lados = LADOS_C170.filter((l) => CST_CRED_TODOS.test(get(r, l[0])));
+      if (!lados.length) continue;
+      const cred = lados.reduce((s, l) => s + toNum(get(r, l[5])), 0);
+      if (op.corrigirCfopSemCredito) {
+        const csts = lados.map((l) => `${l[6]} ${get(r, l[0])}`).join(' / ');
+        lados.forEach((l) => retirarCredito(ctx, r, l, '98'));
+        fx('CFOP sem crédito', `C170 item ${get(r, 2)} (${get(r, 3)} ${get(r, 4)}) CFOP ${cfop} (${desc}): ${csts} → CST 98 (outras operações de entrada)` + (cred > 0 ? `; crédito de ${fmt(cred)} retirado do documento` : ''), r.line, 'C170');
+        continue;
+      }
+      pe('aviso', 'CFOP sem crédito', `C170 item ${get(r, 2)} (${get(r, 3)} ${get(r, 4)}): CST ${lados.map((l) => `${l[2]} ${get(r, l[0])}`).join(' / ')} com direito a crédito, mas CFOP ${cfop} (${desc}) não gera crédito` + (cred > 0 ? `. Crédito tomado: ${fmt(cred)}` : ''), r.line, 'C170',
+        'O CST correto é 98 (outras operações de entrada). Ative "CFOP sem direito a crédito" para corrigir e recalcular o bloco M.');
+    }
+  }
+
+  // ------ EFD-Contribuições: tira do bloco M os créditos retirados dos C170
+  // M105/M505 (base por natureza/CST) → M100/M500 (crédito) → M200/M600 (contribuição a recolher).
+  function recalcularBlocoM(recs, ctx, fx, pe) {
+    if (!ctx.retirados.length) return { recolher: { PIS: 0, COFINS: 0 }, saldo: { PIS: 0, COFINS: 0 } };
+    const impacto = { recolher: { PIS: 0, COFINS: 0 }, saldo: { PIS: 0, COFINS: 0 } };
+    const CFG = { PIS: ['M100', 'M105', 'M200'], COFINS: ['M500', 'M505', 'M600'] };
+    for (const imp of ['PIS', 'COFINS']) {
+      const [regCred, regBase, regApur] = CFG[imp];
+      const retirados = ctx.retirados.filter((x) => x.imp === imp);
+      if (!retirados.length) continue;
+      let mudouDesconto = false;
+      for (let i = 0; i < recs.length; i++) {
+        const m = recs[i];
+        if (m.reg !== regCred) continue;
+        const aliq = toNum(get(m, 5));
+        const doM = retirados.filter((x) => Math.abs(x.aliq - aliq) < 0.00001 && !x.usado);
+        if (!doM.length) continue;
+        const bases = [];
+        for (let j = i + 1; j < recs.length && /^M[15](05|10|15)$/.test(recs[j].reg); j++) if (recs[j].reg === regBase) bases.push(recs[j]);
+        let tirado = 0;
+        for (const x of doM) {
+          const b = bases.find((y) => get(y, 2) === x.nat && get(y, 3) === x.cst && !y.del);
+          if (!x.nat || !b) continue; // a base desse item não estava no bloco M (ex.: o ERP já tinha excluído)
+          for (const k of [4, 6, 7]) if (get(b, k) !== '') set(b, k, fmt(Math.max(0, toNum(get(b, k)) - x.bc)));
+          if (toNum(get(b, 4)) === 0 && toNum(get(b, 7)) === 0) b.del = true;
+          tirado += x.bc;
+          x.usado = true;
+        }
+        if (!tirado) continue;
+        const antes = { bc: get(m, 4), cred: get(m, 8), desc: get(m, 14), sld: get(m, 15) };
+        const bc = round2(toNum(get(m, 4)) - tirado);
+        const cred = round2((bc * aliq) / 100);
+        const disp = round2(cred + toNum(get(m, 9)) - toNum(get(m, 10)) - toNum(get(m, 11)));
+        let desc = toNum(get(m, 14));
+        if (get(m, 13) === '0' || desc > disp) { if (round2(desc) !== round2(get(m, 13) === '0' ? disp : Math.min(desc, disp))) mudouDesconto = true; desc = get(m, 13) === '0' ? disp : Math.min(desc, disp); }
+        set(m, 4, fmt(bc)); set(m, 8, fmt(cred)); set(m, 12, fmt(disp)); set(m, 14, fmt(desc)); set(m, 15, fmt(disp - desc));
+        impacto.saldo[imp] += round2(toNum(antes.sld) - (disp - desc));
+        fx('Bloco M recalculado', `${regCred} (alíquota ${String(get(m, 5))}%): base ${antes.bc} → ${fmt(bc)}; crédito ${antes.cred} → ${fmt(cred)}; descontado ${antes.desc || '0'} → ${fmt(desc)}; saldo ${antes.sld || '0'} → ${fmt(disp - desc)}`, m.line, regCred);
+        if (bc === 0) { m.del = true; bases.forEach((b) => (b.del = true)); }
+      }
+      // M200/M600: crédito descontado e contribuição a recolher
+      if (mudouDesconto) {
+        const ap = recs.find((r) => r.reg === regApur);
+        if (ap) {
+          const v = (k) => toNum(get(ap, k));
+          const totDesc = round2(recs.filter((r) => r.reg === regCred && !r.del && /^1/.test(get(r, 2))).reduce((s, r) => s + toNum(get(r, 14)), 0));
+          const antes13 = v(13);
+          set(ap, 3, fmt(totDesc));
+          set(ap, 5, fmt(v(2) - v(3) - v(4)));
+          set(ap, 8, fmt(v(5) - v(6) - v(7)));
+          set(ap, 13, fmt(v(8) + v(12)));
+          impacto.recolher[imp] = round2(v(13) - antes13);
+          fx('Bloco M recalculado', `${regApur}: crédito descontado → ${fmt(totDesc)}; contribuição a recolher ${fmt(antes13)} → ${get(ap, 13)}`, ap.line, regApur);
+        }
+      }
+      const naoAchados = retirados.filter((x) => !x.usado && x.nat);
+      if (naoAchados.length && recs.some((r) => r.reg === regBase))
+        pe('aviso', 'Bloco M', `${naoAchados.length} lançamento(s) de ${imp} retirado(s) não foram encontrados no ${regBase} (NAT_BC_CRED/CST/alíquota) — confira a apuração`, naoAchados[0].line, regBase, 'Se o PVA acusar diferença entre documentos e bloco M, use "Apuração > Gerar Apuração".');
+    }
+    if (recs.some((r) => /^1[15]00$/.test(r.reg))) pe('aviso', 'Bloco M', 'O arquivo tem controle de créditos (1100/1500): confira se o saldo de crédito a transportar continua correto', null, '1100');
+    return impacto;
+  }
+
+  // --------------- EFD-Contribuições: M100/M500 para cada alíquota de crédito
+  // Regra do PVA: para cada tipo de crédito e alíquota informados nos documentos
+  // com CST 50 a 66 deve existir um M100 (PIS) / M500 (COFINS).
+  const CST_CRED_TODOS = /^(5[0-6]|6[0-6])$/;
+  function conferirM100(recs, pe) {
+    const IMPOSTOS = [
+      { reg: 'M100', nome: 'PIS', cst: 25, bc: 26, aliq: 27, aliqQ: 29 },
+      { reg: 'M500', nome: 'COFINS', cst: 31, bc: 32, aliq: 33, aliqQ: 35 },
+    ];
+    const chave = (a, q) => (toNum(q) > 0 ? `R$ ${toNum(q).toFixed(4).replace('.', ',')}/un` : `${toNum(a).toFixed(4).replace('.', ',')}%`);
+    const m001 = recs.find((r) => r.reg === 'M001');
+    for (const t of IMPOSTOS) {
+      const existentes = new Set(recs.filter((r) => r.reg === t.reg).map((r) => chave(get(r, 5), get(r, 7))));
+      const faltando = new Map();
+      for (const r of recs) {
+        if (r.reg !== 'C170' || !CST_CRED_TODOS.test(get(r, t.cst))) continue;
+        const k = chave(get(r, t.aliq), get(r, t.aliqQ));
+        if (existentes.has(k)) continue;
+        if (!faltando.has(k)) faltando.set(k, { linhas: [], csts: new Set(), zero: k === '0,0000%' });
+        const f = faltando.get(k);
+        f.linhas.push(r.line);
+        f.csts.add(get(r, t.cst));
+      }
+      for (const [k, f] of faltando) {
+        const ex = f.linhas.slice(0, 5).map((l) => (l ? `linha ${l}` : '—')).join(', ') + (f.linhas.length > 5 ? '…' : '');
+        pe('erro', `Crédito ${t.nome} (${t.reg})`, `Não existe ${t.reg} para a alíquota ${k} usada em ${f.linhas.length} C170 com CST ${[...f.csts].join('/')} (${ex})`, f.linhas[0] || (m001 && m001.line), t.reg,
+          f.zero
+            ? `CST de crédito (50–66) com alíquota zero: se o item não dá direito a crédito, troque para CST 70 (sem crédito) ou 73 (alíquota zero); se dá, informe a alíquota correta (ex.: ${t.nome === 'PIS' ? '1,65' : '7,6'}%) e o valor do crédito. Depois use "Apuração > Gerar Apuração" no PVA.`
+            : 'Os créditos dos documentos não foram levados ao bloco M. Use "Apuração > Gerar Apuração" no PVA para criar os M100/M105 e M500/M505.');
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------- utilidades
+  const round2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
+  const toNum = (s) => {
+    if (!s) return 0;
+    const n = parseFloat(String(s).replace(',', '.'));
+    return isNaN(n) ? 0 : n;
+  };
+  const fmt = (n) => round2(n).toFixed(2).replace('.', ',');
+  const difere = (a, b) => Math.abs(round2(a) - round2(b)) > 0.009;
+  const get = (r, i) => (r.f[i - 1] === undefined ? '' : r.f[i - 1]);
+  const set = (r, i, v) => {
+    while (r.f.length < i) r.f.push('');
+    r.f[i - 1] = v;
+  };
+  const range = (a, b) => Array.from({ length: b - a + 1 }, (_, k) => a + k);
+
+  function mkLog() {
+    const items = [];
+    const counts = {};
+    return {
+      items,
+      counts,
+      add(o) {
+        counts[o.cat] = (counts[o.cat] || 0) + 1;
+        if (counts[o.cat] <= MAX_LOG_POR_CATEGORIA) items.push(o);
+      },
+      total() {
+        return Object.values(counts).reduce((a, b) => a + b, 0);
+      },
+    };
+  }
+
+  // ------------------------------------------------------------- validadores
+  function cpfValido(c) {
+    if (!/^\d{11}$/.test(c) || /^(\d)\1{10}$/.test(c)) return false;
+    const calc = (len) => {
+      let s = 0;
+      for (let i = 0; i < len; i++) s += +c[i] * (len + 1 - i);
+      const r = (s * 10) % 11;
+      return r === 10 ? 0 : r;
+    };
+    return calc(9) === +c[9] && calc(10) === +c[10];
+  }
+
+  // Aceita CNPJ numérico e o novo CNPJ alfanumérico (IN RFB 2.229/2024).
+  function cnpjValido(c) {
+    if (!/^[0-9A-Z]{12}\d{2}$/.test(c) || /^(\d)\1{13}$/.test(c)) return false;
+    const val = (ch) => ch.charCodeAt(0) - 48;
+    const calc = (base, ws) => {
+      let s = 0;
+      for (let i = 0; i < base.length; i++) s += val(base[i]) * ws[i];
+      const r = s % 11;
+      return r < 2 ? 0 : 11 - r;
+    };
+    const w1 = [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+    const w2 = [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+    const d1 = calc(c.slice(0, 12), w1);
+    const d2 = calc(c.slice(0, 12) + d1, w2);
+    return c.slice(12) === `${d1}${d2}`;
+  }
+
+  function chaveDV(c43) {
+    let s = 0;
+    let w = 2;
+    for (let i = c43.length - 1; i >= 0; i--) {
+      s += (c43.charCodeAt(i) - 48) * w;
+      w = w === 9 ? 2 : w + 1;
+    }
+    const r = s % 11;
+    return r < 2 ? 0 : 11 - r;
+  }
+
+  function dataValida(d) {
+    if (!/^\d{8}$/.test(d)) return false;
+    const dd = +d.slice(0, 2), mm = +d.slice(2, 4), aa = +d.slice(4);
+    if (aa < 1900 || aa > 2100 || mm < 1 || mm > 12 || dd < 1) return false;
+    return dd <= new Date(aa, mm, 0).getDate();
+  }
+  const dataKey = (d) => (dataValida(d) ? d.slice(4) + d.slice(2, 4) + d.slice(0, 2) : null);
+  const dataBR = (d) => (d && d.length === 8 ? `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}` : d);
+
+  function corrigirData(v) {
+    let m;
+    if ((m = v.match(/^(\d{2})[\/\-.](\d{2})[\/\-.](\d{4})$/))) return m[1] + m[2] + m[3];
+    if ((m = v.match(/^(\d{4})-(\d{2})-(\d{2})$/))) return m[3] + m[2] + m[1];
+    return v;
+  }
+
+  // Retorna {v, mudou} ou {ambiguo} / {invalido}
+  function corrigirNumero(v) {
+    let s = v.replace(/\s|R\$/g, '');
+    if (/^-?\d+(,\d+)?$/.test(s)) return { v: s, mudou: s !== v };
+    const temPonto = s.includes('.');
+    const temVirg = s.includes(',');
+    if (temPonto && temVirg) {
+      const ult = Math.max(s.lastIndexOf('.'), s.lastIndexOf(','));
+      s = s.slice(0, ult).replace(/[.,]/g, '') + ',' + s.slice(ult + 1);
+    } else if (temPonto) {
+      const p = s.split('.');
+      if (p.length === 2 && p[1].length !== 3) s = p[0] + ',' + p[1];
+      else if (p.length > 2 && p.slice(1).every((x) => x.length === 3)) s = p.join('');
+      else return { ambiguo: true, v };
+    } else if (temVirg) {
+      return { invalido: true, v }; // várias vírgulas
+    }
+    if (/^-?\d+(,\d+)?$/.test(s)) return { v: s, mudou: true };
+    return { invalido: true, v };
+  }
+
+  // ------------------------------------------------------ mapas de leiaute
+  // kind:NomeDoCampo   (índice 1 = REG)
+  function nums(idxs, nomes) {
+    const o = {};
+    idxs.forEach((i) => (o[i] = 'num:' + (nomes && nomes[i] ? nomes[i] : 'campo ' + i)));
+    return o;
+  }
+  const N_C100 = { 12: 'VL_DOC', 14: 'VL_DESC', 15: 'VL_ABAT_NT', 16: 'VL_MERC', 18: 'VL_FRT', 19: 'VL_SEG', 20: 'VL_OUT_DA', 21: 'VL_BC_ICMS', 22: 'VL_ICMS', 23: 'VL_BC_ICMS_ST', 24: 'VL_ICMS_ST', 25: 'VL_IPI', 26: 'VL_PIS', 27: 'VL_COFINS', 28: 'VL_PIS_ST', 29: 'VL_COFINS_ST' };
+  const N_C190 = { 4: 'ALIQ_ICMS', 5: 'VL_OPR', 6: 'VL_BC_ICMS', 7: 'VL_ICMS', 8: 'VL_BC_ICMS_ST', 9: 'VL_ICMS_ST', 10: 'VL_RED_BC', 11: 'VL_IPI' };
+  const N_C170 = { 5: 'QTD', 7: 'VL_ITEM', 8: 'VL_DESC', 13: 'VL_BC_ICMS', 14: 'ALIQ_ICMS', 15: 'VL_ICMS', 16: 'VL_BC_ICMS_ST', 17: 'ALIQ_ST', 18: 'VL_ICMS_ST', 22: 'VL_BC_IPI', 23: 'ALIQ_IPI', 24: 'VL_IPI' };
+  const N_E110 = { 2: 'VL_TOT_DEBITOS', 3: 'VL_AJ_DEBITOS', 4: 'VL_TOT_AJ_DEBITOS', 5: 'VL_ESTORNOS_CRED', 6: 'VL_TOT_CREDITOS', 7: 'VL_AJ_CREDITOS', 8: 'VL_TOT_AJ_CREDITOS', 9: 'VL_ESTORNOS_DEB', 10: 'VL_SLD_CREDOR_ANT', 11: 'VL_SLD_APURADO', 12: 'VL_TOT_DED', 13: 'VL_ICMS_RECOLHER', 14: 'VL_SLD_CREDOR_TRANSPORTAR', 15: 'DEB_ESP' };
+  const N_M200 = { 2: 'VL_TOT_CONT_NC_PER', 3: 'VL_TOT_CRED_DESC', 4: 'VL_TOT_CRED_DESC_ANT', 5: 'VL_TOT_CONT_NC_DEV', 6: 'VL_RET_NC', 7: 'VL_OUTR_DED_NC', 8: 'VL_CONT_NC_REC', 9: 'VL_TOT_CONT_CUM_PER', 10: 'VL_RET_CUM', 11: 'VL_OUTR_DED_CUM', 12: 'VL_CONT_CUM_REC', 13: 'VL_TOT_CONT_REC' };
+
+  const FMT = {
+    ICMS: {
+      '0000': { 4: 'date:DT_INI', 5: 'date:DT_FIN', 7: 'cnpj:CNPJ', 8: 'cpf:CPF', 10: 'ie:IE', 11: 'digits:COD_MUN' },
+      '0005': { 3: 'digits:CEP', 8: 'digits:FONE', 9: 'digits:FAX' },
+      '0100': { 3: 'cpf:CPF', 5: 'cnpj:CNPJ', 6: 'digits:CEP', 11: 'digits:FONE', 12: 'digits:FAX', 14: 'digits:COD_MUN' },
+      '0150': { 5: 'cnpj:CNPJ', 6: 'cpf:CPF', 7: 'ie:IE', 8: 'digits:COD_MUN' },
+      '0200': { 8: 'digits:COD_NCM' },
+      C100: Object.assign({ 9: 'chave:CHV_NFE', 10: 'date:DT_DOC', 11: 'date:DT_E_S' }, nums(Object.keys(N_C100).map(Number), N_C100)),
+      C170: nums(Object.keys(N_C170).map(Number), N_C170),
+      C190: nums(Object.keys(N_C190).map(Number), N_C190),
+      C500: { 11: 'date:DT_DOC', 12: 'date:DT_E_S' },
+      D100: { 10: 'chave:CHV_CTE', 11: 'date:DT_DOC', 12: 'date:DT_A_P' },
+      D190: nums([4, 5, 6, 7, 8], { 4: 'ALIQ_ICMS', 5: 'VL_OPR', 6: 'VL_BC_ICMS', 7: 'VL_ICMS', 8: 'VL_RED_BC' }),
+      E100: { 2: 'date:DT_INI', 3: 'date:DT_FIN' },
+      E110: nums(range(2, 15), N_E110),
+    },
+    CONTRIB: {
+      '0000': { 6: 'date:DT_INI', 7: 'date:DT_FIN', 9: 'cnpj:CNPJ', 11: 'digits:COD_MUN' },
+      '0100': { 3: 'cpf:CPF', 5: 'cnpj:CNPJ', 6: 'digits:CEP', 11: 'digits:FONE', 12: 'digits:FAX', 14: 'digits:COD_MUN' },
+      '0140': { 4: 'cnpj:CNPJ', 6: 'ie:IE', 7: 'digits:COD_MUN' },
+      '0150': { 5: 'cnpj:CNPJ', 6: 'cpf:CPF', 7: 'ie:IE', 8: 'digits:COD_MUN' },
+      '0200': { 8: 'digits:COD_NCM' },
+      C100: Object.assign({ 9: 'chave:CHV_NFE', 10: 'date:DT_DOC', 11: 'date:DT_E_S' }, nums(Object.keys(N_C100).map(Number), N_C100)),
+      D100: { 10: 'chave:CHV_CTE', 11: 'date:DT_DOC', 12: 'date:DT_A_P' },
+      M200: nums(range(2, 13), N_M200),
+      M600: nums(range(2, 13), N_M200),
+    },
+  };
+
+  const QTD_CAMPOS = {
+    ICMS: { '0000': 15, '0150': 13, '0190': 3, '0200': 13, C100: 29, C190: 12, E110: 15 },
+    CONTRIB: { '0000': 14, '0150': 13, '0190': 3, C100: 29, M200: 13, M600: 13 },
+  };
+
+  // ------------------------------------------------------------ decodificação
+  function decodificar(bytes, fx) {
+    let i0 = 0;
+    if (bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) {
+      i0 = 3;
+      fx('Codificação', 'Marca BOM (UTF-8) no início do arquivo removida');
+    }
+    const b = bytes.subarray(i0);
+    // Só os bytes até o 9999 interessam (depois vem a assinatura binária).
+    let alto = false;
+    for (let i = 0; i < b.length; i++) if (b[i] > 127) { alto = true; break; }
+    if (alto && typeof TextDecoder !== 'undefined') {
+      try {
+        const s = new TextDecoder('utf-8', { fatal: true }).decode(b);
+        fx('Codificação', 'Arquivo estava em UTF-8; convertido para ISO-8859-1 (codificação exigida pelo SPED)');
+        return paraLatin1(s, fx);
+      } catch (e) { /* não é UTF-8 válido: segue como Latin-1 */ }
+    }
+    let s = '';
+    const CH = 0x8000;
+    for (let i = 0; i < b.length; i += CH) s += String.fromCharCode.apply(null, b.subarray(i, i + CH));
+    return s;
+  }
+
+  const SUBST = { '‘': "'", '’': "'", '‚': "'", '“': '"', '”': '"', '–': '-', '—': '-', '…': '...', '€': 'EUR', ' ': ' ' };
+  function paraLatin1(s, fx) {
+    let trocas = 0;
+    const out = s.replace(/[^\u0000-ÿ]/g, (ch) => {
+      trocas++;
+      if (SUBST[ch]) return SUBST[ch];
+      const base = ch.normalize('NFD').replace(/[̀-ͯ]/g, '');
+      return /^[\u0000-ÿ]+$/.test(base) ? base : ' ';
+    });
+    if (trocas) fx('Codificação', `${trocas} caractere(s) sem equivalente em ISO-8859-1 substituído(s)`);
+    return out;
+  }
+
+  function codificarLatin1(s) {
+    const u = new Uint8Array(s.length);
+    for (let i = 0; i < s.length; i++) {
+      const c = s.charCodeAt(i);
+      u[i] = c < 256 ? c : 63;
+    }
+    return u;
+  }
+
+  // ----------------------------------------------------------------- leitura
+  const C1 = { 0x91: "'", 0x92: "'", 0x93: '"', 0x94: '"', 0x96: '-', 0x97: '-', 0x85: '...', 0xa0: ' ' };
+  const RE_INICIO_REG = /^\s*\|?[0-9A-Za-z]\d{3}\|/;
+
+  function lerRegistros(texto, fx, pe) {
+    const brutas = texto.split(/\r\n|\n|\r/);
+    // 1ª passada: junta linhas quebradas no meio de um campo e corta após o 9999
+    const linhas = [];
+    let apos9999 = 0;
+    let fim = false;
+    for (let i = 0; i < brutas.length; i++) {
+      const s = brutas[i];
+      if (fim) { if (s.trim()) apos9999++; continue; }
+      const ult = linhas[linhas.length - 1];
+      if (ult && s.trim() && !RE_INICIO_REG.test(s) && !ult.s.trimEnd().endsWith('|')) {
+        ult.s = ult.s.trimEnd() + ' ' + s.trim();
+        fx('Linhas quebradas', `Linha ${i + 1} era continuação de um texto da linha ${ult.ln} e foi unida a ela`, ult.ln);
+        continue;
+      }
+      linhas.push({ s, ln: i + 1, ultima: i === brutas.length - 1 });
+      if (/^\s*\|?9999\|/.test(s)) fim = true;
+    }
+    if (apos9999) fx('Assinatura', `${apos9999} linha(s) após o registro 9999 removida(s) (assinatura digital). Assine novamente o arquivo no PVA antes de transmitir.`);
+
+    const recs = [];
+    let blocoAnt = '0';
+    for (const { s, ln, ultima } of linhas) {
+      if (!s.trim()) {
+        if (!ultima) fx('Linhas em branco', 'Linha em branco removida', ln);
+        continue;
+      }
+      let c = s.replace(/[\x00-\x1F\x7F-\x9F]/g, (ch) => C1[ch.charCodeAt(0)] || ' ');
+      if (c !== s) fx('Caracteres inválidos', 'Caracteres de controle/tabulação substituídos por espaço', ln);
+      let t = c.trim();
+      if (!t.startsWith('|')) { t = '|' + t; fx('Delimitadores', 'Faltava o "|" no início da linha — incluído', ln); }
+      if (!t.endsWith('|') || t.length === 1) { t = t + '|'; fx('Delimitadores', 'Faltava o "|" no final da linha — incluído', ln); }
+      const f = t.slice(1, -1).split('|');
+      let mudou = false;
+      for (let k = 0; k < f.length; k++) {
+        const w = f[k].trim();
+        if (w !== f[k]) { f[k] = w; mudou = true; }
+      }
+      const reg = f[0].toUpperCase();
+      if (mudou) fx('Espaços', 'Espaços no início/fim de campos removidos', ln, reg);
+      if (reg !== f[0]) { f[0] = reg; fx('Formatação', 'Código do registro convertido para maiúsculas', ln, reg); }
+      let bloco;
+      if (/^[0-9A-Z]\d{3}$/.test(reg)) { bloco = reg[0]; blocoAnt = bloco; }
+      else {
+        bloco = blocoAnt;
+        pe('erro', 'Estrutura', `Código de registro inválido: "${reg.slice(0, 20)}"`, ln, reg, 'Verifique se a linha foi quebrada ou se existe "|" dentro de algum texto.');
+      }
+      recs.push({ reg, f, line: ln, bloco });
+    }
+    return recs;
+  }
+
+  function detectarTipo(recs, r0) {
+    const blocos = new Set(recs.map((r) => r.bloco));
+    if (['M', 'A', 'F', 'P', 'I'].some((b) => blocos.has(b))) return 'CONTRIB';
+    if (['E', 'G', 'H', 'K', 'B'].some((b) => blocos.has(b))) return 'ICMS';
+    if (r0 && r0.f.length === 14) return 'CONTRIB';
+    return 'ICMS';
+  }
+
+  // --------------------------------------------------------------- principal
+  function processar(bytes, opcoes) {
+    const op = Object.assign({}, OPCOES_PADRAO, opcoes || {});
+    if (!(bytes instanceof Uint8Array)) bytes = new Uint8Array(bytes);
+    const correcoes = mkLog();
+    const pendencias = mkLog();
+    const fx = (cat, msg, line, reg) => correcoes.add({ cat, msg, line: line || null, reg: reg || null });
+    const pe = (nivel, cat, msg, line, reg, dica) => pendencias.add({ nivel, cat, msg, line: line || null, reg: reg || null, dica: dica || '' });
+
+    const texto = decodificar(bytes, fx);
+    let recs = lerRegistros(texto, fx, pe);
+    const linhasOriginais = texto.split(/\r\n|\n|\r/).length;
+
+    const r0 = recs.find((r) => r.reg === '0000');
+    if (!r0) {
+      pe('erro', 'Estrutura', 'Registro 0000 (abertura do arquivo) não encontrado. Não é possível identificar a escrituração.', null, '0000');
+      return resultado(null, recs, correcoes, pendencias, { linhasOriginais });
+    }
+    if (recs[0] !== r0) pe('aviso', 'Estrutura', 'O registro 0000 não estava na primeira linha — foi movido para o início.', r0.line, '0000');
+
+    const tipo = detectarTipo(recs, r0);
+    const T = TIPOS[tipo];
+    const fmtMap = FMT[tipo];
+
+    // ---- formatos de campos
+    for (const r of recs) {
+      const m = fmtMap[r.reg];
+      if (!m) continue;
+      for (const k in m) {
+        const idx = +k;
+        const [kind, nome] = m[k].split(':');
+        const v = get(r, idx);
+        if (v === '') continue;
+        let nv = v;
+        if (kind === 'digits') nv = v.replace(/\D/g, '');
+        else if (kind === 'cpf') nv = v.replace(/\D/g, '');
+        else if (kind === 'cnpj' || kind === 'chave') nv = v.replace(/[.\-\/\s]/g, '').toUpperCase();
+        else if (kind === 'ie') nv = /^ISENT[OA]$/i.test(v) ? '' : v.replace(/[.\-\/\s]/g, '').toUpperCase();
+        else if (kind === 'date') nv = corrigirData(v);
+        else if (kind === 'num') {
+          const res = corrigirNumero(v);
+          if (res.ambiguo) { pe('erro', 'Valores', `${r.reg}.${nome} = "${v}": separador decimal ambíguo`, r.line, r.reg, 'No SPED o separador decimal é a vírgula e não há separador de milhar. Ex.: 1234,56'); continue; }
+          if (res.invalido) { pe('erro', 'Valores', `${r.reg}.${nome} = "${v}": valor numérico inválido`, r.line, r.reg, 'Use apenas dígitos e vírgula decimal. Ex.: 1234,56'); continue; }
+          nv = res.v;
+        }
+        if (nv !== v) {
+          if (op.corrigirFormatos) {
+            set(r, idx, nv);
+            fx('Formatação', `${r.reg}.${nome}: "${v}" → "${nv}"`, r.line, r.reg);
+          } else {
+            pe('erro', 'Formatação', `${r.reg}.${nome}: "${v}" fora do formato (esperado "${nv}")`, r.line, r.reg);
+          }
+        }
+        // validações pós-formato
+        const fv = get(r, idx);
+        if (kind === 'cnpj' && fv && !cnpjValido(fv)) pe('erro', 'Cadastro', `${r.reg}.${nome} inválido: ${fv} (dígito verificador não confere)`, r.line, r.reg, 'Corrija o CNPJ no cadastro de origem (ERP).');
+        if (kind === 'cpf' && fv && !cpfValido(fv)) pe('erro', 'Cadastro', `${r.reg}.${nome} inválido: ${fv} (dígito verificador não confere)`, r.line, r.reg, 'Corrija o CPF no cadastro de origem (ERP).');
+        if (kind === 'date' && fv && !dataValida(fv)) pe('erro', 'Datas', `${r.reg}.${nome} com data inválida: "${fv}"`, r.line, r.reg, 'Formato exigido: ddmmaaaa (ex.: 31012026).');
+        if (kind === 'digits' && nome === 'COD_MUN' && fv && fv.length !== 7) pe('erro', 'Cadastro', `${r.reg}.COD_MUN "${fv}" deve ter 7 dígitos (código IBGE)`, r.line, r.reg);
+        if (kind === 'digits' && nome === 'COD_NCM' && fv && fv.length !== 8) pe('aviso', 'Cadastro', `${r.reg}.COD_NCM "${fv}" deveria ter 8 dígitos`, r.line, r.reg);
+      }
+    }
+
+    // ---- identificação
+    const iDt = tipo === 'ICMS' ? [4, 5] : [6, 7];
+    const info = {
+      tipo,
+      tipoNome: T.nome,
+      layout: get(r0, 2),
+      nome: get(r0, tipo === 'ICMS' ? 6 : 8),
+      cnpj: get(r0, tipo === 'ICMS' ? 7 : 9) || get(r0, tipo === 'ICMS' ? 8 : 0),
+      uf: get(r0, tipo === 'ICMS' ? 9 : 10),
+      dtIni: get(r0, iDt[0]),
+      dtFin: get(r0, iDt[1]),
+      linhasOriginais,
+    };
+    info.periodo = `${dataBR(info.dtIni)} a ${dataBR(info.dtFin)}`;
+    const kIni = dataKey(info.dtIni);
+    const kFin = dataKey(info.dtFin);
+
+    // ---- quantidade de campos
+    const qc = QTD_CAMPOS[tipo];
+    for (const r of recs) {
+      const n = qc[r.reg];
+      if (n && r.f.length !== n) {
+        pe('erro', 'Estrutura', `${r.reg} com ${r.f.length} campos; o leiaute exige ${n}`, r.line, r.reg, r.f.length > n ? 'Provável "|" dentro de um texto (descrição, nome, endereço). Remova-o no ERP.' : 'Há campo faltando: confira a versão do leiaute gerada pelo ERP.');
+      }
+    }
+
+    // ---- documentos C100
+    const ehFilhoC100 = tipo === 'ICMS'
+      ? (reg) => /^C1\d\d$/.test(reg) && reg !== 'C100'
+      : (reg) => ['C101', 'C110', 'C111', 'C120', 'C170', 'C175'].includes(reg);
+
+    const docs = [];
+    for (let i = 0; i < recs.length; i++) {
+      if (recs[i].reg !== 'C100') continue;
+      const d = { rec: recs[i], filhos: [] };
+      for (let j = i + 1; j < recs.length && ehFilhoC100(recs[j].reg); j++) d.filhos.push(recs[j]);
+      docs.push(d);
+    }
+
+    const CANCELADAS = { '02': 'cancelado', '03': 'cancelado extemporâneo', '04': 'denegado', '05': 'numeração inutilizada' };
+    for (const d of docs) {
+      const r = d.rec;
+      const sit = get(r, 6);
+      if (!CANCELADAS[sit]) continue;
+      const manter = sit === '05' ? [1, 2, 3, 5, 6, 7, 8] : [1, 2, 3, 5, 6, 7, 8, 9];
+      const sobrando = r.f.some((v, k) => v !== '' && !manter.includes(k + 1));
+      if (sobrando || d.filhos.length) {
+        if (op.corrigirCanceladas) {
+          for (let k = 1; k <= Math.max(29, r.f.length); k++) if (!manter.includes(k)) set(r, k, '');
+          r.f.length = 29;
+          d.filhos.forEach((c) => (c.del = true));
+          fx('Documentos cancelados', `C100 nº ${get(r, 8)} (${CANCELADAS[sit]}): mantidos só REG, IND_OPER, IND_EMIT, COD_MOD, COD_SIT, SER, NUM_DOC${sit === '05' ? '' : ', CHV_NFE'}` + (d.filhos.length ? `; ${d.filhos.length} registro(s) filho(s) removido(s)` : ''), r.line, 'C100');
+          d.filhos = [];
+        } else {
+          pe('erro', 'Documentos cancelados', `C100 nº ${get(r, 8)} com COD_SIT ${sit} (${CANCELADAS[sit]}) não pode ter valores, participante nem registros filhos`, r.line, 'C100', 'Informe apenas REG, IND_OPER, IND_EMIT, COD_MOD, COD_SIT, SER, NUM_DOC e CHV_NFE.');
+        }
+      }
+    }
+
+    // C100 x C190 (ICMS)
+    if (tipo === 'ICMS') {
+      const pares = [[21, 6, 'VL_BC_ICMS'], [22, 7, 'VL_ICMS'], [23, 8, 'VL_BC_ICMS_ST'], [24, 9, 'VL_ICMS_ST'], [25, 11, 'VL_IPI']];
+      for (const d of docs) {
+        const r = d.rec;
+        if (CANCELADAS[get(r, 6)]) continue;
+        const c190 = d.filhos.filter((c) => c.reg === 'C190');
+        if (!c190.length) {
+          if (['55', '01', '1B', '04', '65'].includes(get(r, 5))) pe('erro', 'Documentos', `C100 nº ${get(r, 8)} sem registro analítico C190`, r.line, 'C100', 'Todo documento regular deve ter ao menos um C190 (CST/CFOP/alíquota).');
+          continue;
+        }
+        const ajustes = [];
+        for (const [i100, i190, nome] of pares) {
+          const soma = c190.reduce((s, c) => s + toNum(get(c, i190)), 0);
+          if (difere(toNum(get(r, i100)), soma)) {
+            if (op.recalcularC100) {
+              ajustes.push(`${nome} ${get(r, i100) || '0'} → ${fmt(soma)}`);
+              set(r, i100, fmt(soma));
+            } else {
+              pe('erro', 'Valores', `C100 nº ${get(r, 8)}: ${nome} = ${get(r, i100) || '0'}, mas a soma dos C190 = ${fmt(soma)}`, r.line, 'C100', 'Ative "Recalcular C100 pela soma dos C190" ou corrija na origem.');
+            }
+          }
+        }
+        if (ajustes.length) fx('Valores recalculados', `C100 nº ${get(r, 8)}: ${ajustes.join('; ')}`, r.line, 'C100');
+        const somaOpr = c190.reduce((s, c) => s + toNum(get(c, 5)), 0);
+        if (difere(toNum(get(r, 12)), somaOpr)) pe('aviso', 'Valores', `C100 nº ${get(r, 8)}: VL_DOC = ${get(r, 12)}, soma de VL_OPR dos C190 = ${fmt(somaOpr)}`, r.line, 'C100', 'O VL_DOC deve bater com o documento fiscal; revise os C190.');
+      }
+    }
+
+    // ---- apuração
+    if (tipo === 'ICMS') {
+      for (let i = 0; i < recs.length; i++) {
+        const r = recs[i];
+        if (r.reg !== 'E110') continue;
+        const e111 = [];
+        for (let j = i + 1; j < recs.length && /^E11[1-6]$/.test(recs[j].reg); j++) if (recs[j].reg === 'E111') e111.push(recs[j]);
+        const somaTipo = (t) => e111.filter((e) => get(e, 2)[2] === '0' && get(e, 2)[3] === t).reduce((s, e) => s + toNum(get(e, 4)), 0);
+        const esperado = {};
+        esperado[4] = somaTipo('0');
+        esperado[5] = somaTipo('1');
+        esperado[8] = somaTipo('2');
+        esperado[9] = somaTipo('3');
+        const v = (k) => (esperado[k] !== undefined ? esperado[k] : toNum(get(r, k)));
+        const saldo = round2(v(2) + v(3) + v(4) + v(5) - (v(6) + v(7) + v(8) + v(9) + v(10)));
+        esperado[11] = saldo > 0 ? saldo : 0;
+        esperado[14] = saldo < 0 ? -saldo : 0;
+        esperado[13] = round2(esperado[11] - toNum(get(r, 12)));
+        if (esperado[13] < 0) {
+          pe('erro', 'Apuração ICMS', `E110: deduções (VL_TOT_DED = ${get(r, 12)}) maiores que o saldo apurado (${fmt(esperado[11])})`, r.line, 'E110');
+          esperado[13] = 0;
+        }
+        const ajustes = [];
+        for (const k of [4, 5, 8, 9, 11, 13, 14]) {
+          if (difere(toNum(get(r, k)), esperado[k])) {
+            if (op.recalcularApuracao) { ajustes.push(`${N_E110[k]} ${get(r, k) || '0'} → ${fmt(esperado[k])}`); set(r, k, fmt(esperado[k])); }
+            else pe('erro', 'Apuração ICMS', `E110.${N_E110[k]} = ${get(r, k) || '0'}; o valor calculado é ${fmt(esperado[k])}`, r.line, 'E110', [4, 5, 8, 9].includes(k) ? 'Deve ser igual à soma dos E111 do tipo correspondente.' : 'Ative "Recalcular apuração" ou revise o E110.');
+          }
+        }
+        if (ajustes.length) fx('Valores recalculados', `E110: ${ajustes.join('; ')}`, r.line, 'E110');
+
+        // débitos/créditos x documentos (conferência)
+        let deb = 0, cred = 0;
+        for (const x of recs) {
+          if (x.del) continue;
+          let cfop, vl;
+          if (x.reg === 'C190' || x.reg === 'C590' || x.reg === 'D190' || x.reg === 'D590' || x.reg === 'C490') { cfop = get(x, 3); vl = toNum(get(x, 7)); }
+          else continue;
+          if (/^[567]/.test(cfop)) deb += vl; else if (/^[123]/.test(cfop)) cred += vl;
+        }
+        if (difere(toNum(get(r, 2)), deb)) pe('aviso', 'Apuração ICMS', `E110.VL_TOT_DEBITOS = ${get(r, 2) || '0'}; soma do ICMS das saídas (C190/C490/C590/D190/D590) = ${fmt(deb)}`, r.line, 'E110', 'Confira se há outros registros analíticos (C320, C390, C690, C790, C850, D300, D410, D690, D696...) que compõem o total.');
+        if (difere(toNum(get(r, 6)), cred)) pe('aviso', 'Apuração ICMS', `E110.VL_TOT_CREDITOS = ${get(r, 6) || '0'}; soma do ICMS das entradas (C190/C590/D190/D590) = ${fmt(cred)}`, r.line, 'E110', 'Confira se há créditos de outros registros analíticos.');
+      }
+    } else {
+      for (const r of recs) {
+        if (r.reg !== 'M200' && r.reg !== 'M600') continue;
+        const imp = r.reg === 'M200' ? 'PIS' : 'COFINS';
+        const v = (k) => toNum(get(r, k));
+        const esperado = {};
+        esperado[5] = round2(v(2) - v(3) - v(4));
+        esperado[8] = round2(esperado[5] - v(6) - v(7));
+        esperado[12] = round2(v(9) - v(10) - v(11));
+        esperado[13] = round2(esperado[8] + esperado[12]);
+        const ajustes = [];
+        for (const k of [5, 8, 12, 13]) {
+          if (difere(v(k), esperado[k])) {
+            if (op.recalcularApuracao) { ajustes.push(`${N_M200[k]} ${get(r, k) || '0'} → ${fmt(esperado[k])}`); set(r, k, fmt(esperado[k])); }
+            else pe('erro', `Apuração ${imp}`, `${r.reg}.${N_M200[k]} = ${get(r, k) || '0'}; o valor calculado é ${fmt(esperado[k])}`, r.line, r.reg, 'Ative "Recalcular apuração" ou revise a apuração no PVA.');
+          }
+        }
+        if (esperado[5] < 0 || esperado[8] < 0 || esperado[12] < 0) pe('erro', `Apuração ${imp}`, `${r.reg}: créditos/deduções maiores que a contribuição apurada (resultado negativo)`, r.line, r.reg);
+        if (ajustes.length) fx('Valores recalculados', `${r.reg}: ${ajustes.join('; ')}`, r.line, r.reg);
+      }
+    }
+
+    if (tipo === 'CONTRIB') {
+      const ctx = novoContexto(recs);
+      conferirMonofasicos(recs, op, fx, pe, ctx);
+      tratarAliquotaZero(recs, op, fx, pe, ctx);
+      conferirCfopCredito(recs, op, fx, pe, ctx);
+      const imp = recalcularBlocoM(recs, ctx, fx, pe);
+      recs = recs.filter((r) => !r.del);
+      recs = conferirM205(recs, op, fx, pe);
+      conferirM100(recs, pe);
+      const retirado = { PIS: 0, COFINS: 0 };
+      ctx.retirados.forEach((x) => (retirado[x.imp] += x.vl));
+      if (ctx.retirados.some((x) => x.vl > 0)) {
+        const rec = round2(imp.recolher.PIS + imp.recolher.COFINS);
+        const sld = round2(imp.saldo.PIS + imp.saldo.COFINS);
+        info.impacto = { creditoRetirado: round2(retirado.PIS + retirado.COFINS), aRecolher: rec, saldoCredito: sld };
+        pe('aviso', 'Impacto fiscal', `Créditos retirados dos documentos: PIS ${fmt(retirado.PIS)} + COFINS ${fmt(retirado.COFINS)}. Contribuição a recolher: ${rec > 0 ? '+' + fmt(rec) : 'sem alteração'}. Saldo de crédito a transportar: ${sld > 0 ? '-' + fmt(sld) : 'sem alteração'}.`, null, 'M200',
+          rec > 0 ? 'A contribuição a recolher aumentou: confira o DARF/DCTFWeb antes de transmitir.' : 'O valor a recolher deste período não muda; só diminui o crédito que sobra para os próximos meses.');
+      }
+    }
+
+    // ---- remove registros marcados
+    recs = recs.filter((r) => !r.del);
+
+    // ---- cadastros não referenciados
+    const CADASTROS = [
+      ['0150', ['0175'], 'participante'],
+      ['0200', ['0205', '0206', '0210', '0220', '0221'], 'item'],
+      ['0190', [], 'unidade'],
+      ['0400', [], 'natureza da operação'],
+      ['0450', [], 'informação complementar'],
+      ['0460', [], 'observação'],
+    ];
+    const ignorarNaBusca = (reg) => reg === '0000' || reg === '0001' || reg[0] === '9' || /^.(001|990)$/.test(reg);
+    for (const [dono, filhos, desc] of CADASTROS) {
+      const usados = new Set();
+      for (const r of recs) {
+        if (r.reg === dono || ignorarNaBusca(r.reg)) continue;
+        for (let k = 1; k < r.f.length; k++) if (r.f[k]) usados.add(r.f[k]);
+      }
+      let removendo = false;
+      let qtd = 0;
+      for (const r of recs) {
+        if (r.reg === dono) {
+          const cod = get(r, 2);
+          removendo = !usados.has(cod);
+          if (removendo) {
+            if (op.removerNaoReferenciados) { r.del = true; qtd++; fx('Cadastros sem uso', `${dono} código "${cod}" (${desc}) não era utilizado em nenhum registro — removido`, r.line, dono); }
+            else pe('erro', 'Cadastros sem uso', `${dono} código "${cod}" (${desc}) não é referenciado por nenhum registro`, r.line, dono, 'O PVA rejeita cadastros sem movimento. Exclua o registro ou ative a remoção automática.');
+          }
+        } else if (filhos.includes(r.reg)) {
+          if (removendo && op.removerNaoReferenciados) r.del = true;
+        } else removendo = false;
+      }
+      if (qtd) recs = recs.filter((r) => !r.del);
+    }
+
+    // ---- referências e consistência de documentos
+    const parts = new Map();
+    const itens = new Set();
+    const unids = new Set();
+    const nats = new Set();
+    for (const r of recs) {
+      if (r.reg === '0150') parts.set(get(r, 2), get(r, 5) || get(r, 6));
+      else if (r.reg === '0200') itens.add(get(r, 2));
+      else if (r.reg === '0190') unids.add(get(r, 2));
+      else if (r.reg === '0400') nats.add(get(r, 2));
+    }
+    const cnpjEstab = new Set([info.cnpj]);
+    for (const r of recs) if (r.reg === '0140') cnpjEstab.add(get(r, 4));
+
+    const vistos = new Map();
+    for (const r of recs) {
+      const reg = r.reg;
+      if (['C100', 'C500', 'D100'].includes(reg)) {
+        const cp = get(r, 4);
+        if (cp && !parts.has(cp)) pe('erro', 'Referências', `${reg}: participante "${cp}" não existe no cadastro 0150`, r.line, reg, 'Inclua o participante no registro 0150 (cadastro do ERP).');
+      }
+      if (reg === 'C170') {
+        const it = get(r, 3), un = get(r, 6), nat = get(r, 12);
+        if (it && !itens.has(it)) pe('erro', 'Referências', `C170: item "${it}" não existe no cadastro 0200`, r.line, reg);
+        if (un && !unids.has(un)) pe('erro', 'Referências', `C170: unidade "${un}" não existe no cadastro 0190`, r.line, reg);
+        if (tipo === 'ICMS' && nat && !nats.has(nat)) pe('erro', 'Referências', `C170: natureza "${nat}" não existe no cadastro 0400`, r.line, reg);
+      }
+      if (reg === '0200') {
+        const un = get(r, 6);
+        if (un && !unids.has(un)) pe('erro', 'Referências', `0200 item "${get(r, 2)}": unidade "${un}" não existe no 0190`, r.line, reg);
+      }
+      if (reg === 'H010') {
+        const it = get(r, 2), un = get(r, 3);
+        if (it && !itens.has(it)) pe('erro', 'Referências', `H010: item "${it}" não existe no cadastro 0200`, r.line, reg);
+        if (un && !unids.has(un)) pe('erro', 'Referências', `H010: unidade "${un}" não existe no cadastro 0190`, r.line, reg);
+      }
+      if (reg !== 'C100') continue;
+
+      const sit = get(r, 6), mod = get(r, 5), num = get(r, 8), chv = get(r, 9), emit = get(r, 3);
+      const cancelada = !!CANCELADAS[sit];
+      // duplicidade
+      const chaveDup = chv || [get(r, 2), emit, get(r, 4), mod, get(r, 7), num].join('|');
+      if (vistos.has(chaveDup)) pe('erro', 'Duplicidade', `C100 nº ${num} duplicado (mesmo documento já informado na linha ${vistos.get(chaveDup)})`, r.line, reg, 'Exclua a duplicidade no ERP.');
+      else vistos.set(chaveDup, r.line);
+
+      // chave NF-e
+      if (['55', '65'].includes(mod) && sit !== '05') {
+        if (!chv) pe('erro', 'Chave NF-e', `C100 nº ${num}: CHV_NFE obrigatória para modelo ${mod}`, r.line, reg);
+        else if (!/^\d{6}[0-9A-Z]{14}\d{24}$/.test(chv)) pe('erro', 'Chave NF-e', `C100 nº ${num}: CHV_NFE "${chv}" deve ter 44 posições`, r.line, reg);
+        else {
+          if (chaveDV(chv.slice(0, 43)) !== +chv[43]) pe('erro', 'Chave NF-e', `C100 nº ${num}: dígito verificador da chave ${chv} não confere`, r.line, reg, 'Confira a chave no XML/portal da NF-e.');
+          if (chv.slice(20, 22) !== mod) pe('erro', 'Chave NF-e', `C100 nº ${num}: modelo na chave (${chv.slice(20, 22)}) difere de COD_MOD (${mod})`, r.line, reg);
+          if (num && +chv.slice(25, 34) !== +num) pe('erro', 'Chave NF-e', `C100: NUM_DOC ${num} difere do número contido na chave (${+chv.slice(25, 34)})`, r.line, reg);
+          const ser = get(r, 7);
+          if (ser !== '' && /^\d+$/.test(ser) && +chv.slice(22, 25) !== +ser) pe('aviso', 'Chave NF-e', `C100 nº ${num}: SER ${ser} difere da série na chave (${+chv.slice(22, 25)})`, r.line, reg);
+          const cnpjChave = chv.slice(6, 20);
+          if (emit === '0' && tipo === 'ICMS' && info.cnpj && cnpjChave !== info.cnpj) pe('erro', 'Chave NF-e', `C100 nº ${num} de emissão própria, mas o CNPJ da chave (${cnpjChave}) não é o do contribuinte`, r.line, reg, 'Provável nota de terceiro lançada como emissão própria (IND_EMIT).');
+          if (emit === '0' && tipo === 'CONTRIB' && !cnpjEstab.has(cnpjChave)) pe('aviso', 'Chave NF-e', `C100 nº ${num} de emissão própria com CNPJ na chave (${cnpjChave}) diferente dos estabelecimentos do 0140`, r.line, reg);
+          if (emit === '1' && !cancelada) {
+            const cp = parts.get(get(r, 4));
+            if (cp && cp.length === 14 && cp !== cnpjChave) pe('aviso', 'Chave NF-e', `C100 nº ${num} de terceiros: CNPJ da chave (${cnpjChave}) difere do participante ${get(r, 4)} (${cp})`, r.line, reg);
+          }
+        }
+      }
+      if (!cancelada && mod === '55' && !get(r, 4)) pe('erro', 'Documentos', `C100 nº ${num} modelo 55 sem COD_PART`, r.line, reg);
+
+      // datas x período
+      if (!cancelada && kIni && kFin) {
+        const kDoc = dataKey(get(r, 10));
+        const kES = dataKey(get(r, 11));
+        const nivel = tipo === 'ICMS' ? 'erro' : 'aviso';
+        if (kDoc && kDoc > kFin) pe(nivel, 'Datas', `C100 nº ${num}: DT_DOC ${dataBR(get(r, 10))} posterior ao fim do período`, r.line, reg);
+        if (kES && (kES < kIni || kES > kFin)) pe(nivel, 'Datas', `C100 nº ${num}: DT_E_S ${dataBR(get(r, 11))} fora do período ${info.periodo}`, r.line, reg, 'Documentos de outro período devem ir para a escrituração do mês correto (ou COD_SIT 01 — extemporâneo).');
+      }
+    }
+
+    // ---- reconstrução dos blocos
+    const saida = montarArquivo(recs, r0, tipo, T, op, info, fx, pe);
+    return resultado(info, saida, correcoes, pendencias, info);
+  }
+
+  function montarArquivo(recs, r0, tipo, T, op, info, fx, pe) {
+    const ordem = T.blocos;
+    const porBloco = new Map();
+    const ordemVista = [];
+    const ind001 = {};
+    const qtd990 = {};
+    const antigo9900 = new Map();
+    let antigo9999 = null;
+
+    for (const r of recs) {
+      if (r === r0) continue;
+      const b = r.bloco;
+      if (b === '9') {
+        if (r.reg === '9900') antigo9900.set(get(r, 2), get(r, 3));
+        if (r.reg === '9999') antigo9999 = get(r, 2);
+        continue;
+      }
+      if (r.reg === b + '001') { ind001[b] = { v: get(r, 2), line: r.line }; continue; }
+      if (r.reg === b + '990') { qtd990[b] = { v: get(r, 2), line: r.line }; continue; }
+      if (!porBloco.has(b)) { porBloco.set(b, []); ordemVista.push(b); }
+      porBloco.get(b).push(r);
+    }
+
+    if (!op.reordenarBlocos) {
+      // mesmo sem reordenar, totais precisam ser recalculados; verifica ordem
+      const idx = ordemVista.map((b) => ordem.indexOf(b));
+      if (idx.some((v, i) => i && v < idx[i - 1])) pe('erro', 'Estrutura', 'Blocos fora da ordem do leiaute', null, null, `Ordem exigida: ${ordem.join(', ')}`);
+    } else {
+      const idx = ordemVista.map((b) => ordem.indexOf(b));
+      if (idx.some((v, i) => i && v < idx[i - 1])) fx('Estrutura', `Blocos reordenados conforme o leiaute (${ordem.join(', ')})`);
+    }
+
+    const estranhos = ordemVista.filter((b) => !ordem.includes(b));
+    estranhos.forEach((b) => pe('erro', 'Estrutura', `Bloco ${b} não pertence à ${T.nome}`, porBloco.get(b)[0].line, null, 'Confira se o arquivo não mistura escriturações diferentes.'));
+
+    const blocosSaida = ordem.filter((b) => b !== '9');
+    // blocos opcionais por período (B só a partir de 2019 na EFD ICMS/IPI)
+    const ano = +String(info.dtIni).slice(4);
+    const listaBlocos = blocosSaida.filter((b) => !(tipo === 'ICMS' && b === 'B' && ano && ano < 2019 && !porBloco.has('B')));
+    for (const b of estranhos) listaBlocos.push(b);
+
+    const out = [r0];
+    const contagem = new Map();
+    const conta = (reg) => contagem.set(reg, (contagem.get(reg) || 0) + 1);
+    conta('0000');
+
+    for (const b of listaBlocos) {
+      const dados = porBloco.get(b) || [];
+      if (!dados.length && b !== '0' && !ind001[b] && !qtd990[b]) fx('Blocos ausentes', `Bloco ${b} não existia — incluídos ${b}001 (sem movimento) e ${b}990`);
+      const ind = b === '0' || dados.length ? '0' : '1';
+      if (ind001[b] && ind001[b].v !== ind) fx('Totalizadores', `${b}001.IND_MOV "${ind001[b].v}" → "${ind}" (${ind === '0' ? 'bloco com dados' : 'bloco sem dados'})`, ind001[b].line, b + '001');
+      const abertura = { reg: b + '001', f: [b + '001', ind], bloco: b };
+      const linhasBloco = (b === '0' ? 1 : 0) + 1 + dados.length + 1;
+      const fech = { reg: b + '990', f: [b + '990', String(linhasBloco)], bloco: b };
+      if (qtd990[b] && qtd990[b].v !== String(linhasBloco)) fx('Totalizadores', `${b}990.QTD_LIN_${b}: ${qtd990[b].v} → ${linhasBloco}`, qtd990[b].line, b + '990');
+      out.push(abertura); conta(abertura.reg);
+      for (const r of dados) { out.push(r); conta(r.reg); }
+      out.push(fech); conta(fech.reg);
+    }
+
+    // bloco 9
+    const regs9 = ['9001', '9900', '9990', '9999'];
+    const tiposReg = [...contagem.keys(), ...regs9];
+    const n9900 = tiposReg.length;
+    contagem.set('9001', 1);
+    contagem.set('9900', n9900);
+    contagem.set('9990', 1);
+    contagem.set('9999', 1);
+    out.push({ reg: '9001', f: ['9001', '0'], bloco: '9' });
+    const dif9900 = [];
+    for (const reg of tiposReg) {
+      const n = String(contagem.get(reg));
+      out.push({ reg: '9900', f: ['9900', reg, n], bloco: '9' });
+      const ant = antigo9900.get(reg);
+      if (ant !== n) dif9900.push(`${reg}: ${ant === undefined ? 'ausente' : ant} → ${n}`);
+    }
+    for (const [reg] of antigo9900) if (!contagem.has(reg)) dif9900.push(`${reg}: removido (registro não existe no arquivo)`);
+    if (!antigo9900.size) fx('Totalizadores', `Registros 9900 não existiam — gerados ${n9900} totalizadores por tipo de registro`, null, '9900');
+    else if (dif9900.length > 8) fx('Totalizadores', `9900 reconstruído: ${dif9900.length} totalizadores corrigidos (${dif9900.slice(0, 6).join('; ')}; ...)`, null, '9900');
+    else dif9900.forEach((d) => fx('Totalizadores', `9900 do registro ${d}`, null, '9900'));
+    out.push({ reg: '9990', f: ['9990', String(n9900 + 3)], bloco: '9' });
+    const total = out.length + 1;
+    out.push({ reg: '9999', f: ['9999', String(total)], bloco: '9' });
+    if (antigo9999 !== String(total)) fx('Totalizadores', `9999.QTD_LIN: ${antigo9999 === null ? 'ausente' : antigo9999} → ${total}`, null, '9999');
+    return out;
+  }
+
+  function resultado(info, recs, correcoes, pendencias, extra) {
+    const texto = recs.map((r) => '|' + r.f.join('|') + '|').join('\r\n') + '\r\n';
+    const pend = pendencias.items.slice().sort((a, b) => (a.nivel === b.nivel ? (a.line || 0) - (b.line || 0) : a.nivel === 'erro' ? -1 : 1));
+    return {
+      versao: VERSION,
+      info: info || {},
+      texto,
+      bytes: codificarLatin1(texto),
+      linhasNovas: recs.length,
+      correcoes: correcoes.items,
+      correcoesPorCategoria: correcoes.counts,
+      totalCorrecoes: correcoes.total(),
+      pendencias: pend,
+      pendenciasPorCategoria: pendencias.counts,
+      totalErros: pend.filter((p) => p.nivel === 'erro').length,
+      totalAvisos: pend.filter((p) => p.nivel === 'aviso').length,
+      linhasOriginais: extra && extra.linhasOriginais,
+    };
+  }
+
+  // Leitura rápida do registro 0000: tipo de escrituração, CNPJ e nome do contribuinte.
+  function identificar(bytes) {
+    if (!(bytes instanceof Uint8Array)) bytes = new Uint8Array(bytes);
+    const n = Math.min(bytes.length, 4096);
+    let s = '';
+    for (let i = 0; i < n; i++) s += String.fromCharCode(bytes[i]);
+    const linha = s.split(/\r\n|\n|\r/).find((l) => /\|0000\|/.test(l));
+    if (!linha) return null;
+    const f = linha.slice(linha.indexOf('|0000|') + 1).split('|').map((x) => x.trim());
+    const limpa = (v) => (v || '').replace(/[.\-\/\s]/g, '').toUpperCase();
+    const contrib = f.length - 1 === 14 || (f.length - 1 < 15 && /^\d{8}$/.test(f[5] || '') && !/^\d{8}$/.test(f[3] || ''));
+    if (contrib) return { tipo: 'CONTRIB', cnpj: limpa(f[8]), nome: f[7] || '' };
+    return { tipo: 'ICMS', cnpj: limpa(f[6]) || limpa(f[7]), nome: f[5] || '' };
+  }
+
+  return { processar, identificar, OPCOES_PADRAO, TIPOS, VERSION, _t: { cnpjValido, cpfValido, chaveDV, corrigirNumero, corrigirData, dataValida } };
+});
+
+</script>
+<script>
+(() => {
+  const $ = (s, el = document) => el.querySelector(s);
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const arquivos = []; // {id, nome, bytes, ident, chave, origem, res, aba, filtro, nivel, cfg}
+  let seq = 0;
+  if (typeof SpedEngine === 'undefined') { window.__mostrarFalha('O motor de correção não foi carregado.'); return; }
+  $('#ver').textContent = SpedEngine.VERSION;
+  // Evita que o navegador abra o arquivo se ele for solto fora da área de upload
+  ['dragover', 'drop'].forEach((e) => window.addEventListener(e, (ev) => { ev.preventDefault(); if (e === 'drop' && !ev.target.closest('#drop')) carregar(ev.dataTransfer.files); }));
+
+  // ------------------------------------------------------------ opções
+  const OPCOES_UI = [
+    { id: 'corrigirFormatos', g: 'seg', t: 'Formatos de campos', d: 'CNPJ, CPF, CEP e IE sem pontuação; datas em ddmmaaaa; vírgula decimal' },
+    { id: 'reordenarBlocos', g: 'seg', t: 'Estrutura de blocos', d: 'Ordem do leiaute, blocos ausentes e indicador de movimento (X001)' },
+    { id: 'recalcularTotais', g: 'seg', fixo: true, t: 'Totalizadores', d: 'X990, 9900, 9990 e 9999 — sempre recalculados' },
+    { id: 'removerNaoReferenciados', g: 'seg', t: 'Cadastros sem uso', d: 'Remove 0150, 0190, 0200, 0400, 0450 e 0460 que nenhum registro usa' },
+    { id: 'corrigirCanceladas', g: 'seg', t: 'Notas canceladas, denegadas e inutilizadas', d: 'Mantém só os campos permitidos e remove os registros filhos' },
+    { id: 'cstMonofasicoSemCredito', g: 'seg', t: 'CST de monofásicos sem crédito', d: 'Revenda de combustível, fármaco, perfumaria etc. com CST 50–56 e crédito zero → CST 70. Evita o erro "Deverá existir um M100/M500".' },
+    { id: 'cstCreditoAliquotaZero', g: 'seg', t: 'CST de crédito (50–56) com alíquota zero', d: 'Item com base preenchida e alíquota 0 (erro "Deverá existir um M100/M500 … ALIQ = 0.0000").',
+      sel: [['cst70', 'Trocar para CST 70 — sem diferença fiscal (recomendado)'], ['pendencia', 'Só apontar como pendência'], ['aliquotaBasica', 'Aplicar 1,65% / 7,6% — toma o crédito'], ['misto', 'Misto — uso e consumo (CFOP 1556/1407) → CST 70; demais → 1,65% / 7,6%']] },
+    { id: 'ajustarM205', g: 'val', t: 'Ajustar M205/M605 (códigos de receita)', d: 'Faz a soma bater com os campos 08 e 12 do M200/M600 e cria o registro se faltar' },
+    { id: 'corrigirCstMonofasico', g: 'val', t: 'Monofásicos com crédito (corrige o aviso do PVA)', d: 'CST 50 com crédito tomado em revenda de monofásico → CST 70. Retira o crédito e recalcula o bloco M.' },
+    { id: 'corrigirCfopSemCredito', g: 'val', t: 'CFOP sem direito a crédito (corrige o aviso do PVA)', d: 'Bonificação, brinde, amostra, comodato, conserto etc. com CST 50 → CST 98. Retira o crédito e recalcula o bloco M.' },
+    { id: 'recalcularC100', g: 'val', t: 'Recalcular C100 pela soma dos C190', d: 'BC ICMS, ICMS, BC ST, ICMS ST e IPI (EFD ICMS/IPI)' },
+    { id: 'recalcularApuracao', g: 'val', t: 'Recalcular apuração', d: 'E110 (ICMS) e M200/M600 (PIS/COFINS)' },
+  ];
+  const CODREC_UI = [
+    ['pisNC', 'PIS não cumulativo (M205, campo 08)', '6912-01'], ['cofinsNC', 'COFINS não cumulativa (M605, campo 08)', '5856-01'],
+    ['pisCum', 'PIS cumulativo (M205, campo 12)', '8109-02'], ['cofinsCum', 'COFINS cumulativa (M605, campo 12)', '2172-01'],
+  ];
+  const ehValor = (o, v) => (o.g === 'val' ? !!v : o.sel ? v === 'aliquotaBasica' || v === 'misto' : false);
+
+  function opcoesHTML(valores, attr) {
+    const grupo = (g) => OPCOES_UI.filter((o) => o.g === g).map((o) => {
+      const v = valores[o.id];
+      if (o.sel) return `<div class="opt sel"><span><b>${esc(o.t)}</b><small>${esc(o.d)}</small><select ${attr}="${o.id}">${o.sel.map(([k, l]) => `<option value="${k}" ${v === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></span></div>`;
+      return `<label class="opt"><input type="checkbox" ${attr}="${o.id}" ${o.fixo || v ? 'checked' : ''} ${o.fixo ? 'disabled' : ''}><span><b>${esc(o.t)}</b><small>${esc(o.d)}</small></span></label>`;
+    }).join('');
+    return `<div class="cfg-body">
+      <div class="grp-op"><h3 class="safe">Correções seguras</h3><p>Não alteram nenhum valor de imposto.</p>${grupo('seg')}</div>
+      <div class="grp-op v"><h3 class="val">Correções de valores</h3><p>Alteram valores — o impacto fiscal aparece no resultado.</p>${grupo('val')}</div>
+    </div>`;
+  }
+
+  // ------------------------------------------------------- clientes (CNPJ)
+  const CHAVE = 'corretorSped.clientes.v1';
+  let persistente = true;
+  let store = { padrao: { ...SpedEngine.OPCOES_PADRAO }, perfis: {} };
+  try {
+    const salvo = JSON.parse(localStorage.getItem(CHAVE) || 'null');
+    if (salvo && salvo.perfis) store = { padrao: { ...SpedEngine.OPCOES_PADRAO, ...(salvo.padrao || {}) }, perfis: salvo.perfis };
+  } catch (e) { persistente = false; }
+  function salvar() {
+    try { localStorage.setItem(CHAVE, JSON.stringify(store)); }
+    catch (e) {
+      if (persistente) window.__mostrarFalha('Este navegador não permitiu salvar os clientes. Os ajustes valem só até fechar a página — use "Exportar clientes" para não perder.');
+      persistente = false;
+    }
+  }
+  const agora = () => new Date().toISOString();
+  const dataBR = (iso) => (iso ? new Date(iso).toLocaleDateString('pt-BR') : '—');
+  const fmtCnpj = (c) => /^[0-9A-Z]{14}$/.test(c || '') ? `${c.slice(0, 2)}.${c.slice(2, 5)}.${c.slice(5, 8)}/${c.slice(8, 12)}-${c.slice(12)}` : (c || '—');
+
+  // Perfil do cliente: CNPJ exato → mesma raiz (filial) → novo (copia o padrão)
+  function perfilDo(ident) {
+    const cnpj = ident && ident.cnpj;
+    if (!cnpj) return { chave: null, origem: 'sem' };
+    if (store.perfis[cnpj]) return { chave: cnpj, origem: 'exato' };
+    if (cnpj.length === 14) {
+      const raiz = Object.keys(store.perfis).find((k) => k.length === 14 && k.slice(0, 8) === cnpj.slice(0, 8));
+      if (raiz) return { chave: raiz, origem: 'raiz' };
+    }
+    store.perfis[cnpj] = { cnpj, nome: ident.nome || '', opcoes: { ...store.padrao }, codRec: {}, obs: '', criado: agora(), atualizado: agora(), ultimoUso: null };
+    salvar();
+    return { chave: cnpj, origem: 'novo' };
+  }
+  function opcoesDoArquivo(a) {
+    const p = a.chave && store.perfis[a.chave];
+    if (!p) return { ...store.padrao };
+    return { ...SpedEngine.OPCOES_PADRAO, ...p.opcoes, codRec: p.codRec || {} };
+  }
+  const diferencas = (p) => OPCOES_UI.filter((o) => !o.fixo && p.opcoes[o.id] !== undefined && p.opcoes[o.id] !== store.padrao[o.id]).length +
+    Object.values(p.codRec || {}).filter((v) => v).length;
+
+  function painelCliente(p) {
+    const cr = p.codRec || {};
+    return `<div class="painel-cli" data-cnpj="${esc(p.cnpj)}">
+      ${opcoesHTML({ ...SpedEngine.OPCOES_PADRAO, ...p.opcoes }, 'data-cop')}
+      <div class="extras">
+        <div><h3>Códigos de receita (DARF)</h3><p>Usados ao criar M205/M605. Em branco = código usual.</p>
+          <div class="codrec">${CODREC_UI.map(([k, l, ph]) => `<label>${esc(l)}<input data-ccod="${k}" value="${esc(cr[k] || '')}" placeholder="${ph}" maxlength="7"></label>`).join('')}</div>
+        </div>
+        <div><h3>Observações do cliente</h3><p>Anotações internas (regime, particularidades, combinados).</p>
+          <textarea data-cobs placeholder="Ex.: não desconta crédito na apuração; usa compensação via PER/DCOMP.">${esc(p.obs || '')}</textarea>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  function atualizarPerfil(cnpj, alterar) {
+    const p = store.perfis[cnpj];
+    if (!p) return;
+    alterar(p);
+    p.atualizado = agora();
+    salvar();
+    const afetados = arquivos.filter((a) => a.chave === cnpj);
+    afetados.forEach((a) => { if (a.origem === 'novo') a.origem = 'exato'; processar(a); });
+    render();
+    renderClientes();
+    // Já salvo na pasta: regrava com os ajustes novos. Já baixado em .zip: avisa que mudou.
+    afetados.forEach((a) => { if (a.salvo?.tipo === 'zip') a.salvo.desatualizado = true; });
+    salvarVarios(afetados.filter((a) => a.salvo?.tipo === 'pasta'), false);
+    render();
+  }
+
+  // ------------------------------------------------- .zip com pastas por empresa
+  const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  const crc32 = (b) => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  // ZIP sem compressão (método "store"), nomes em UTF-8 — abre no Windows, 7-Zip, WinRAR, macOS
+  function gerarZip(arqs) {
+    const enc = new TextEncoder(), partes = [], central = [];
+    const d = new Date();
+    const hora = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+    const data = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+    let off = 0;
+    for (const f of arqs) {
+      const nome = enc.encode(f.nome), dados = f.dados instanceof Uint8Array ? f.dados : new Uint8Array(f.dados), crc = crc32(dados);
+      const h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(10, hora, true); h.setUint16(12, data, true);
+      h.setUint32(14, crc, true); h.setUint32(18, dados.length, true); h.setUint32(22, dados.length, true); h.setUint16(26, nome.length, true);
+      partes.push(new Uint8Array(h.buffer), nome, dados);
+      const c = new DataView(new ArrayBuffer(46));
+      c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(12, hora, true); c.setUint16(14, data, true);
+      c.setUint32(16, crc, true); c.setUint32(20, dados.length, true); c.setUint32(24, dados.length, true); c.setUint16(28, nome.length, true); c.setUint32(42, off, true);
+      central.push(new Uint8Array(c.buffer), nome);
+      off += 30 + nome.length + dados.length;
+    }
+    const tamC = central.reduce((s, x) => s + x.length, 0);
+    const e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, arqs.length, true); e.setUint16(10, arqs.length, true); e.setUint32(12, tamC, true); e.setUint32(16, off, true);
+    return new Blob([...partes, ...central, new Uint8Array(e.buffer)], { type: 'application/zip' });
+  }
+
+  function baixarZip(lista) {
+    lista = lista.filter((a) => a.res);
+    if (!lista.length) return;
+    const empresas = [...new Set(lista.map(pastaEmpresa))];
+    const d = new Date(), p2 = (n) => String(n).padStart(2, '0');
+    const nomeZip = empresas.length === 1 ? `${empresas[0]} - SPED corrigido.zip`
+      : `SPED corrigidos ${p2(d.getDate())}-${p2(d.getMonth() + 1)}-${d.getFullYear()} ${p2(d.getHours())}h${p2(d.getMinutes())}.zip`;
+    const usados = new Set();
+    const arqs = lista.map((a) => {
+      let nome = `${pastaEmpresa(a)}/${nomeSaida(a.nome)}`;
+      for (let i = 2; usados.has(nome.toLowerCase()); i++) nome = `${pastaEmpresa(a)}/${nomeSaida(a.nome).replace(/\.txt$/i, ` (${i}).txt`)}`;
+      usados.add(nome.toLowerCase());
+      a.salvo = { tipo: 'zip', zip: nomeZip, caminho: nome.replace('/', '\\'), hora: d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) };
+      a.salvoErro = null;
+      return { nome, dados: a.res.bytes };
+    });
+    baixar(nomeZip, gerarZip(arqs), 'application/zip');
+    render();
+  }
+
+  // ------------------------------------------------- pasta de saída
+  const suportaPasta = typeof window.showDirectoryPicker === 'function';
+  let pastaBase = null;
+  const idb = (modo, fn) => new Promise((ok, ko) => {
+    const r = indexedDB.open('corretorSped', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onerror = () => ko(r.error);
+    r.onsuccess = () => { const tx = r.result.transaction('kv', modo); const q = fn(tx.objectStore('kv')); tx.oncomplete = () => ok(q && q.result); tx.onerror = () => ko(tx.error); };
+  });
+  const nomePasta = (s) => String(s || '').replace(/[<>:"\/\\|?*\x00-\x1f]/g, ' ').replace(/\s+/g, ' ').trim().replace(/[. ]+$/, '').slice(0, 100);
+  const pastaEmpresa = (a) => nomePasta((a.origem === 'raiz' && a.ident?.nome) || a.res?.info?.nome || a.ident?.nome || store.perfis[a.chave]?.nome) || nomePasta(a.ident?.cnpj) || 'Sem nome';
+  const autoSalvar = () => $('#pastaAuto').checked;
+
+  function renderPasta() {
+    const box = $('#pasta');
+    const comoZip = 'os arquivos corrigidos são baixados num <b>.zip já separado em pastas por empresa</b> — clique com o botão direito no .zip e escolha <b>Extrair tudo</b>.';
+    box.querySelector('.auto').lastChild.textContent = pastaBase ? ' Salvar ao validar' : ' Baixar ao validar';
+    if (!suportaPasta) {
+      box.classList.add('ok');
+      $('#pastaInfo').innerHTML = 'Neste navegador, ' + comoZip +
+        (navigator.brave ? '<br>No Brave dá para salvar direto numa pasta: abra <b>brave://flags/#file-system-access-api</b>, ative (Enabled) e reinicie o navegador.' : '');
+      $('#pastaEscolher').hidden = true;
+      return;
+    }
+    if (!pastaBase) $('#pastaInfo').innerHTML = 'Escolha uma pasta (ex.: "SPED Corrigidos") para salvar direto nela, numa subpasta com o nome da empresa. Enquanto não escolher, ' + comoZip;
+    box.classList.toggle('ok', !!pastaBase);
+    $('#pastaEscolher').textContent = pastaBase ? 'Trocar pasta' : 'Escolher pasta';
+    $('#pastaEscolher').className = pastaBase ? '' : 'primary';
+    if (pastaBase) $('#pastaInfo').innerHTML = `Salvando em <b>${esc(pastaBase.name)}</b> → <b>[nome da empresa]</b> → arquivo_corrigido.txt`;
+  }
+
+  async function pastaPronta(pedir) {
+    if (!pastaBase) return null;
+    if (!pastaBase.queryPermission) return pastaBase;
+    let p = await pastaBase.queryPermission({ mode: 'readwrite' });
+    if (p !== 'granted' && pedir) p = await pastaBase.requestPermission({ mode: 'readwrite' }).catch(() => 'denied');
+    return p === 'granted' ? pastaBase : null;
+  }
+
+  async function salvarNaPasta(a, base) {
+    const nomeEmp = pastaEmpresa(a);
+    const dir = await base.getDirectoryHandle(nomeEmp, { create: true });
+    const fh = await dir.getFileHandle(nomeSaida(a.nome), { create: true });
+    const w = await fh.createWritable();
+    await w.write(a.res.bytes);
+    await w.close();
+    a.salvo = { tipo: 'pasta', caminho: `${base.name}\\${nomeEmp}\\${nomeSaida(a.nome)}`, hora: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) };
+    a.salvoErro = null;
+  }
+
+  async function salvarVarios(lista, pedir) {
+    lista = lista.filter((a) => a.res);
+    if (!lista.length) return;
+    if (!pastaBase) { if (pedir) baixarZip(lista); return; }
+    const base = await pastaPronta(pedir);
+    if (!base) { lista.forEach((a) => { a.salvoErro = 'o navegador pediu permissão para gravar na pasta'; }); render(); return; }
+    for (const a of lista) {
+      try { await salvarNaPasta(a, base); }
+      catch (e) { a.salvoErro = e.message || String(e); }
+    }
+    render();
+  }
+
+  $('#pastaEscolher').addEventListener('click', async () => {
+    try {
+      const h = await window.showDirectoryPicker({ id: 'corretorSped', mode: 'readwrite' });
+      pastaBase = h;
+      try { await idb('readwrite', (s) => s.put(h, 'pastaBase')); } catch (e) { /* lembra só nesta sessão */ }
+      renderPasta();
+      if (autoSalvar()) salvarVarios(arquivos.filter((a) => a.salvo?.tipo !== 'pasta'), true);
+    } catch (e) { if (e.name !== 'AbortError') window.__mostrarFalha('Não foi possível usar a pasta: ' + e.message); }
+  });
+  $('#pastaAuto').checked = localStorage.getItem('corretorSped.autoSalvar') !== '0';
+  $('#pastaAuto').addEventListener('change', () => { try { localStorage.setItem('corretorSped.autoSalvar', autoSalvar() ? '1' : '0'); } catch (e) {} });
+
+  function linhaPasta(a) {
+    if (a.salvo?.tipo === 'pasta') return `<div class="salvo-em">📁 Salvo em <b>${esc(a.salvo.caminho)}</b> · ${esc(a.salvo.hora)}</div>`;
+    if (a.salvo?.tipo === 'zip' && !pastaBase) {
+      return a.salvo.desatualizado
+        ? `<div class="salvo-em pend">📦 Os ajustes mudaram depois do download — o .zip baixado está desatualizado. <button data-act="pasta">Baixar .zip de novo</button></div>`
+        : `<div class="salvo-em">📦 Baixado em <b>${esc(a.salvo.zip)}</b> → ${esc(a.salvo.caminho)} · ${esc(a.salvo.hora)} <button data-act="pasta">Baixar de novo</button></div>`;
+    }
+    if (!pastaBase) return `<div class="salvo-em pend">📦 Ainda não baixado. <button data-act="pasta">Baixar .zip (pasta ${esc(pastaEmpresa(a))})</button></div>`;
+    return `<div class="salvo-em pend">📁 ${a.salvoErro ? 'Ainda não salvo: ' + esc(a.salvoErro) + '.' : 'Ainda não salvo na pasta.'} <button data-act="pasta">Salvar em ${esc(pastaBase.name)}\\${esc(pastaEmpresa(a))}</button></div>`;
+  }
+
+  // ------------------------------------------------------- padrão (novos)
+  function renderPadrao() {
+    $('#optsPadrao').innerHTML = opcoesHTML(store.padrao, 'data-op');
+    const seg = OPCOES_UI.filter((o) => o.g === 'seg' && (o.fixo || (o.sel ? store.padrao[o.id] === 'cst70' : store.padrao[o.id]))).length;
+    const val = OPCOES_UI.filter((o) => ehValor(o, store.padrao[o.id])).length;
+    $('#chipSeg').textContent = `${seg} seguras ativas`;
+    $('#chipVal').textContent = `${val} de valores ativa${val === 1 ? '' : 's'}`;
+  }
+  $('#optsPadrao').addEventListener('change', (ev) => {
+    const c = ev.target.closest('[data-op]');
+    if (!c) return;
+    store.padrao[c.dataset.op] = c.tagName === 'SELECT' ? c.value : c.checked;
+    salvar();
+    renderPadrao();
+    renderClientes();
+  });
+
+  // ------------------------------------------------------- lista de clientes
+  const abertosLista = new Set();
+  function renderClientes() {
+    const busca = ($('#cliBusca').value || '').toLowerCase().replace(/[.\-\/]/g, '');
+    const lista = Object.values(store.perfis).sort((a, b) => (a.nome || '').localeCompare(b.nome || ''));
+    $('#chipCli').textContent = `${lista.length} cadastrado${lista.length === 1 ? '' : 's'}`;
+    const vis = lista.filter((p) => !busca || (p.nome || '').toLowerCase().includes(busca) || p.cnpj.toLowerCase().includes(busca));
+    if (!lista.length) { $('#cliLista').innerHTML = '<div class="cli-vazio">Nenhum cliente ainda. Ao carregar um arquivo SPED, o cliente é cadastrado automaticamente pelo CNPJ.</div>'; return; }
+    if (!vis.length) { $('#cliLista').innerHTML = '<div class="cli-vazio">Nenhum cliente encontrado com essa busca.</div>'; return; }
+    $('#cliLista').innerHTML = vis.map((p) => {
+      const d = diferencas(p);
+      const u = p.ultimoUso;
+      return `<div class="cli-item" data-cnpj="${esc(p.cnpj)}">
+        <div class="cli-row">
+          <div class="nm" title="${esc(p.nome)}">${esc(p.nome || '(sem nome)')}</div>
+          <div class="mono">${esc(fmtCnpj(p.cnpj))}</div>
+          <div class="sm">${d ? `<span class="badge">${d} ajuste${d === 1 ? '' : 's'} próprio${d === 1 ? '' : 's'}</span>` : 'Igual ao padrão'}</div>
+          <div class="sm">${u ? `Última validação ${dataBR(u.data)}${u.periodo ? ' · ' + esc(u.periodo) : ''}` : 'Ainda sem validação'}</div>
+          <div class="btns"><button data-lact="editar">${abertosLista.has(p.cnpj) ? 'Fechar' : '⚙ Ajustes'}</button><button class="ghost" data-lact="remover" title="Remover cliente">✕</button></div>
+        </div>
+        ${abertosLista.has(p.cnpj) ? painelCliente(p) : ''}
+      </div>`;
+    }).join('');
+  }
+  $('#cliBusca').addEventListener('input', renderClientes);
+  $('#cliLista').addEventListener('click', (ev) => {
+    const item = ev.target.closest('.cli-item'); if (!item) return;
+    const cnpj = item.dataset.cnpj;
+    const act = ev.target.closest('[data-lact]')?.dataset.lact;
+    if (act === 'editar') { abertosLista.has(cnpj) ? abertosLista.delete(cnpj) : abertosLista.add(cnpj); renderClientes(); }
+    if (act === 'remover') {
+      const p = store.perfis[cnpj];
+      if (!confirm(`Remover o cliente ${p.nome || ''} (${fmtCnpj(cnpj)}) e todos os ajustes dele?\nNo próximo arquivo desse CNPJ ele será recriado com o padrão.`)) return;
+      delete store.perfis[cnpj];
+      abertosLista.delete(cnpj);
+      salvar();
+      arquivos.filter((a) => a.chave === cnpj).forEach((a) => { const r = perfilDo(a.ident); a.chave = r.chave; a.origem = r.origem; processar(a); });
+      render(); renderClientes();
+    }
+  });
+
+  // Ajustes do cliente: vale tanto no cartão do arquivo quanto na lista de clientes
+  document.addEventListener('change', (ev) => {
+    const painel = ev.target.closest('.painel-cli'); if (!painel) return;
+    const cnpj = painel.dataset.cnpj;
+    const t = ev.target;
+    if (t.matches('[data-cop]')) atualizarPerfil(cnpj, (p) => { p.opcoes = { ...p.opcoes, [t.dataset.cop]: t.tagName === 'SELECT' ? t.value : t.checked }; });
+    else if (t.matches('[data-ccod]')) atualizarPerfil(cnpj, (p) => { p.codRec = { ...(p.codRec || {}), [t.dataset.ccod]: t.value.trim() }; });
+    else if (t.matches('[data-cobs]')) { const p = store.perfis[cnpj]; if (p) { p.obs = t.value; p.atualizado = agora(); salvar(); } }
+  });
+
+  // Exportar / importar
+  $('#cliExportar').addEventListener('click', () => {
+    const dados = JSON.stringify({ app: 'Corretor SPED', versao: SpedEngine.VERSION, exportado: agora(), ...store }, null, 2);
+    baixar(`corretor-sped-clientes-${new Date().toISOString().slice(0, 10)}.json`, dados, 'application/json');
+  });
+  $('#cliImportar').addEventListener('change', async (ev) => {
+    const f = ev.target.files[0]; ev.target.value = '';
+    if (!f) return;
+    try {
+      const d = JSON.parse(await f.text());
+      if (!d || typeof d.perfis !== 'object') throw new Error('arquivo não é uma exportação de clientes do Corretor SPED');
+      const n = Object.keys(d.perfis).length;
+      const existentes = Object.keys(d.perfis).filter((k) => store.perfis[k]).length;
+      if (!confirm(`Importar ${n} cliente(s)?` + (existentes ? `\n${existentes} já existe(m) aqui e será(ão) substituído(s) pela versão do arquivo.` : ''))) return;
+      Object.assign(store.perfis, d.perfis);
+      if (d.padrao && confirm('Usar também o "padrão para clientes novos" do arquivo importado?')) store.padrao = { ...SpedEngine.OPCOES_PADRAO, ...d.padrao };
+      salvar();
+      arquivos.forEach((a) => { const r = perfilDo(a.ident); a.chave = r.chave; a.origem = r.origem === 'novo' ? 'novo' : r.origem; processar(a); });
+      renderPadrao(); renderClientes(); render();
+    } catch (e) { window.__mostrarFalha('Não foi possível importar: ' + e.message); }
+  });
+
+  // ------------------------------------------------------------ arquivos
+  const drop = $('#drop');
+  ['dragenter', 'dragover'].forEach((e) => drop.addEventListener(e, (ev) => { ev.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach((e) => drop.addEventListener(e, (ev) => { ev.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', (ev) => carregar(ev.dataTransfer.files));
+  $('#inp').addEventListener('change', (ev) => { carregar(ev.target.files); ev.target.value = ''; });
+
+  async function carregar(files) {
+    if (!files || !files.length) return;
+    $('#falha').hidden = true;
+    for (const f of files) {
+      let bytes;
+      try { bytes = new Uint8Array(await f.arrayBuffer()); }
+      catch (e) { window.__mostrarFalha(`Não foi possível ler "${f.name}": ${e.message}`); continue; }
+      const ident = SpedEngine.identificar(bytes);
+      const { chave, origem } = perfilDo(ident);
+      const a = { id: ++seq, nome: f.name, bytes, ident, chave, origem, aba: null, filtro: '', nivel: '', cfg: false };
+      processar(a);
+      arquivos.unshift(a);
+    }
+    $('#opts').open = false;
+    render();
+    renderClientes();
+    $('#resH').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (autoSalvar()) await salvarVarios(arquivos.slice(0, files.length), true);
+  }
+
+  function processar(a) {
+    const t0 = performance.now();
+    try { a.res = SpedEngine.processar(a.bytes, opcoesDoArquivo(a)); a.erro = null; }
+    catch (e) { a.res = null; a.erro = e.message; console.error(e); }
+    a.ms = Math.round(performance.now() - t0);
+    if (!a.aba && a.res) a.aba = a.res.pendencias.length ? 'pend' : 'fix';
+    const p = a.chave && store.perfis[a.chave];
+    if (p && a.res) {
+      if (!p.nome && a.res.info.nome) p.nome = a.res.info.nome;
+      p.ultimoUso = { data: agora(), tipo: a.res.info.tipoNome, periodo: a.res.info.periodo, erros: a.res.totalErros, avisos: a.res.totalAvisos };
+      salvar();
+    }
+  }
+
+  const fmtR = (n) => Number(n).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const nomeSaida = (n) => n.replace(/(\.txt)?$/i, '_corrigido.txt');
+
+  function baixar(nome, dados, tipo) {
+    const url = URL.createObjectURL(new Blob([dados], { type: tipo }));
+    const a = document.createElement('a');
+    a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+
+  function csv(a) {
+    const r = a.res;
+    const q = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+    const linhas = [['Cliente', r.info.nome, 'CNPJ', fmtCnpj(r.info.cnpj), 'Período', r.info.periodo].map(q).join(';'), '',
+      ['Tipo', 'Nível', 'Categoria', 'Linha original', 'Registro', 'Descrição', 'Orientação'].map(q).join(';')];
+    r.pendencias.forEach((p) => linhas.push(['Pendência', p.nivel, p.cat, p.line, p.reg, p.msg, p.dica].map(q).join(';')));
+    r.correcoes.forEach((c) => linhas.push(['Correção aplicada', '', c.cat, c.line, c.reg, c.msg, ''].map(q).join(';')));
+    return '﻿' + linhas.join('\r\n');
+  }
+
+  function grupos(items, chave) {
+    const m = new Map();
+    items.forEach((i) => { const k = chave(i); if (!m.has(k)) m.set(k, []); m.get(k).push(i); });
+    return m;
+  }
+
+  function listaHTML(a) {
+    const r = a.res;
+    const f = a.filtro.toLowerCase();
+    const casa = (i) => !f || [i.msg, i.reg, i.cat, i.line, i.dica].join(' ').toLowerCase().includes(f);
+    if (a.aba === 'prev') {
+      const ls = r.texto.split('\r\n');
+      const max = 2000;
+      return `<pre class="preview">${esc(ls.slice(0, max).join('\n'))}${ls.length > max ? `\n\n… (${ls.length - max} linhas não exibidas — baixe o arquivo para ver tudo)` : ''}</pre>`;
+    }
+    let items, contagem;
+    if (a.aba === 'pend') {
+      items = r.pendencias.filter((p) => casa(p) && (!a.nivel || p.nivel === a.nivel));
+      contagem = r.pendenciasPorCategoria;
+    } else {
+      items = r.correcoes.filter(casa);
+      contagem = r.correcoesPorCategoria;
+    }
+    if (!items.length) return `<div class="empty">${a.aba === 'pend' ? (r.pendencias.length ? 'Nenhuma pendência com esse filtro.' : '✔ Nenhuma pendência encontrada.') : 'Nenhuma correção.'}</div>`;
+    const g = grupos(items, (i) => (a.aba === 'pend' ? i.nivel + '|' : '') + i.cat);
+    let h = '<div class="list">';
+    for (const [k, arr] of g) {
+      const [nivel, cat] = a.aba === 'pend' ? k.split('|') : ['fix', k];
+      const total = contagem[cat] || arr.length;
+      const extra = total >= 3000 && total > arr.length && !f && !a.nivel ? ` de ${total.toLocaleString('pt-BR')} (lista limitada — veja o CSV)` : '';
+      h += `<details class="grp" ${g.size <= 6 ? 'open' : ''}><summary><span class="pill ${nivel}">${nivel === 'fix' ? 'corrigido' : nivel}</span>${esc(cat)}<span class="n">${arr.length}${extra}</span></summary>`;
+      for (const i of arr.slice(0, 1500)) {
+        h += `<div class="row"><div class="ln">${i.line ? 'linha ' + i.line : '—'}</div><div class="rg">${esc(i.reg || '')}</div><div>${esc(i.msg)}${i.dica ? `<div class="dica">💡 ${esc(i.dica)}</div>` : ''}</div></div>`;
+      }
+      if (arr.length > 1500) h += `<div class="row"><div></div><div></div><div class="dica">… mais ${arr.length - 1500} itens — baixe o relatório CSV</div></div>`;
+      h += '</details>';
+    }
+    return h + '</div>';
+  }
+
+  function barraCliente(a) {
+    const p = a.chave && store.perfis[a.chave];
+    if (!p) return `<div class="clibar"><div class="quem">⚠ CNPJ não identificado no registro 0000 — usando o padrão para clientes novos.</div></div>`;
+    const d = diferencas(p);
+    const selo = a.origem === 'novo' ? '<span class="badge novo">Cliente novo — cadastrado com o padrão</span>'
+      : a.origem === 'raiz' ? `<span class="badge raiz">Filial — usando os ajustes de ${esc(fmtCnpj(p.cnpj))} (mesma raiz)</span>`
+      : `<span class="badge">${d ? `${d} ajuste${d === 1 ? '' : 's'} próprio${d === 1 ? '' : 's'}` : 'Ajustes iguais ao padrão'}</span>`;
+    return `<div class="clibar">
+        <div class="quem">👤 <b>${esc((a.origem === 'raiz' && a.ident?.nome) || p.nome || a.res?.info?.nome || '')}</b> · ${esc(fmtCnpj(a.origem === 'raiz' ? a.ident.cnpj : p.cnpj))} · ${selo}${p.obs ? ` · <span title="${esc(p.obs)}">📝 tem observações</span>` : ''}</div>
+        <button data-act="cfg">${a.cfg ? 'Fechar ajustes' : '⚙ Ajustes deste cliente'}</button>
+      </div>
+      ${a.cfg ? painelCliente(p) : ''}`;
+  }
+
+  function cardHTML(a) {
+    if (a.erro || !a.res) return `<div class="card file" data-id="${a.id}"><div class="fhead"><div class="t"><div class="nm">${esc(a.nome)}</div><div class="meta" style="color:var(--err)">Falha ao processar: ${esc(a.erro)}</div></div><button class="ghost" data-act="rm">Remover</button></div></div>`;
+    const r = a.res, i = r.info;
+    const status = r.totalErros
+      ? `<div class="status bad">⚠ ${r.totalErros} pendência(s) de erro precisam de correção na origem antes de transmitir.</div>`
+      : r.totalAvisos ? `<div class="status mid">Arquivo corrigido. Restam ${r.totalAvisos} aviso(s) para conferir.</div>`
+      : `<div class="status good">✔ Arquivo corrigido sem pendências conhecidas. Valide no PVA antes de transmitir.</div>`;
+    return `<div class="card file" data-id="${a.id}">
+      <div class="fhead">
+        <div class="t">
+          <div class="nm"><span class="tag">${esc(i.tipoNome || '?')}</span>${esc(a.nome)}</div>
+          <div class="meta">${esc(i.nome || '—')} · CNPJ ${esc(fmtCnpj(i.cnpj))} · ${esc(i.uf || '')} · Período ${esc(i.periodo || '—')} · Leiaute ${esc(i.layout || '—')} · ${a.ms} ms</div>
+        </div>
+        <div class="btns">
+          <button class="primary" data-act="dl">⬇ Baixar corrigido</button>
+          <button data-act="csv">Relatório (CSV)</button>
+          <button class="ghost" data-act="rm" title="Remover">✕</button>
+        </div>
+      </div>
+      ${barraCliente(a)}
+      <div class="stats">
+        <div class="stat"><div class="v">${(r.linhasOriginais || 0).toLocaleString('pt-BR')} → ${r.linhasNovas.toLocaleString('pt-BR')}</div><div class="l">linhas (original → corrigido)</div></div>
+        <div class="stat ok"><div class="v">${r.totalCorrecoes.toLocaleString('pt-BR')}</div><div class="l">correções aplicadas</div></div>
+        <div class="stat err"><div class="v">${r.totalErros.toLocaleString('pt-BR')}</div><div class="l">pendências — erro</div></div>
+        <div class="stat warn"><div class="v">${r.totalAvisos.toLocaleString('pt-BR')}</div><div class="l">pendências — aviso</div></div>
+      </div>
+      ${status}
+      ${linhaPasta(a)}
+      ${i.impacto ? `<div class="status ${i.impacto.aRecolher > 0 ? 'bad' : 'mid'}">💰 Impacto fiscal — créditos retirados: R$ ${fmtR(i.impacto.creditoRetirado)} · contribuição a recolher: ${i.impacto.aRecolher > 0 ? '+R$ ' + fmtR(i.impacto.aRecolher) : 'sem alteração'} · saldo de crédito a transportar: ${i.impacto.saldoCredito > 0 ? '−R$ ' + fmtR(i.impacto.saldoCredito) : 'sem alteração'}</div>` : ''}
+      <div class="tabs">
+        <button data-tab="pend" class="${a.aba === 'pend' ? 'on' : ''}">Pendências (${r.pendencias.length})</button>
+        <button data-tab="fix" class="${a.aba === 'fix' ? 'on' : ''}">Correções aplicadas (${r.totalCorrecoes})</button>
+        <button data-tab="prev" class="${a.aba === 'prev' ? 'on' : ''}">Prévia do arquivo</button>
+      </div>
+      ${a.aba !== 'prev' ? `<div class="toolbar">
+        <input type="search" placeholder="Filtrar por registro, texto, linha…" value="${esc(a.filtro)}" data-filtro>
+        ${a.aba === 'pend' ? `<select data-nivel><option value="">Erros e avisos</option><option value="erro" ${a.nivel === 'erro' ? 'selected' : ''}>Só erros</option><option value="aviso" ${a.nivel === 'aviso' ? 'selected' : ''}>Só avisos</option></select>` : ''}
+      </div>` : ''}
+      <div data-lista>${listaHTML(a)}</div>
+    </div>`;
+  }
+
+  function render() {
+    $('#files').innerHTML = arquivos.map(cardHTML).join('');
+    $('#resH').hidden = !arquivos.length;
+    $('#resN').textContent = arquivos.length === 1 ? '1 arquivo' : `${arquivos.length} arquivos`;
+  }
+
+  $('#files').addEventListener('click', (ev) => {
+    const card = ev.target.closest('.file'); if (!card) return;
+    const a = arquivos.find((x) => x.id === +card.dataset.id);
+    if (!a) return;
+    const act = ev.target.closest('[data-act]')?.dataset.act;
+    const tab = ev.target.closest('[data-tab]')?.dataset.tab;
+    if (tab) { a.aba = tab; render(); }
+    if (act === 'cfg') { a.cfg = !a.cfg; render(); }
+    if (act === 'dl') baixar(nomeSaida(a.nome), a.res.bytes, 'text/plain;charset=iso-8859-1');
+    if (act === 'csv') baixar(a.nome.replace(/(\.txt)?$/i, '_relatorio.csv'), csv(a), 'text/csv;charset=utf-8');
+    if (act === 'rm') { arquivos.splice(arquivos.indexOf(a), 1); render(); }
+    if (act === 'pasta') salvarVarios([a], true);
+  });
+  $('#files').addEventListener('input', (ev) => {
+    const card = ev.target.closest('.file'); if (!card) return;
+    const a = arquivos.find((x) => x.id === +card.dataset.id);
+    if (!a) return;
+    if (ev.target.matches('[data-filtro]')) a.filtro = ev.target.value;
+    else if (ev.target.matches('[data-nivel]')) a.nivel = ev.target.value;
+    else return;
+    card.querySelector('[data-lista]').innerHTML = listaHTML(a);
+  });
+
+  renderPadrao();
+  renderClientes();
+  renderPasta();
+  $('#zipTodos').addEventListener('click', () => baixarZip(arquivos));
+  if (suportaPasta) idb('readonly', (s) => s.get('pastaBase')).then((h) => { if (h) { pastaBase = h; renderPasta(); render(); } }).catch(() => {});
+})();
+</script>
+</body>
+</html>
