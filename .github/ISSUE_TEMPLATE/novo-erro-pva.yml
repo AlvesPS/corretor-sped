@@ -1,0 +1,46 @@
+name: Erro ou aviso novo do PVA
+description: O PVA apontou um erro ou aviso que o Corretor SPED ainda não corrige
+title: "[PVA] "
+labels: ["regra nova"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado por avisar! **Não anexe o arquivo SPED nem dados de clientes** (CNPJ, nomes, valores): este repositório é público.
+        Basta a mensagem do PVA e, se puder, o PDF do relatório de validação com os dados do cliente apagados.
+  - type: dropdown
+    id: escrituracao
+    attributes:
+      label: Escrituração
+      options:
+        - EFD ICMS/IPI
+        - EFD-Contribuições
+    validations:
+      required: true
+  - type: dropdown
+    id: tipo
+    attributes:
+      label: O PVA classificou como
+      options:
+        - Erro (impede a transmissão)
+        - Aviso
+    validations:
+      required: true
+  - type: input
+    id: registro
+    attributes:
+      label: Registro e campo
+      placeholder: "Ex.: M100, campo ALIQ_PIS"
+  - type: textarea
+    id: mensagem
+    attributes:
+      label: Mensagem do PVA
+      description: Copie o texto exatamente como aparece no relatório.
+    validations:
+      required: true
+  - type: input
+    id: versao
+    attributes:
+      label: Versão do Corretor SPED
+      description: Aparece no rodapé do sistema.
+      placeholder: "Ex.: 1.1.0"

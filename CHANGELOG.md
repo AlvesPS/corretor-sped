@@ -1,0 +1,31 @@
+# O que mudou
+
+Todas as mudanças do Corretor SPED, da mais nova para a mais antiga.
+A versão em uso aparece no rodapé do sistema.
+
+## 1.1.0 — 03/12/2026
+
+### Novidades
+- **Aviso de versão nova:** quando sair uma atualização, aparece um aviso com o botão "Atualizar agora".
+- **Exemplo de demonstração:** o link "ou veja funcionando com um arquivo de exemplo" mostra o sistema corrigindo um SPED fictício, sem cadastrar cliente nem baixar nada.
+- Ícone, descrição e imagem de prévia ao compartilhar o link (WhatsApp, Teams, e-mail).
+- Rodapé com link para o código, para esta lista de mudanças e com os créditos.
+
+## 1.0.0 — 03/12/2026
+
+Primeira versão publicada.
+
+### Correções automáticas
+- Formatos de campos (CNPJ, CPF, CEP, IE, datas e valores), ordem dos blocos, blocos ausentes e totalizadores (X990, bloco 9).
+- Cadastros sem uso (0150, 0190, 0200, 0400, 0450, 0460) e notas canceladas, denegadas e inutilizadas.
+- **EFD-Contribuições:**
+  - CST de crédito (50–56) com alíquota zero → CST 70, sem diferença fiscal. Corrige o erro "Deverá existir um M100/M500".
+  - Monofásicos com crédito → CST 70, com o crédito retirado.
+  - CFOP sem direito a crédito (bonificação, brinde, amostra, comodato etc.) → CST 98.
+  - Recálculo do bloco M: M100/M105, M500/M505, M200/M600 e M205/M605.
+  - Banner com o impacto fiscal das correções.
+
+### Para o escritório
+- **Ajustes por cliente**, guardados pelo CNPJ. A filial usa os ajustes da matriz. Dá para exportar e importar a lista de clientes.
+- **Pasta por empresa:** no Chrome e no Edge salva direto em `Pasta\Empresa\`. Nos outros navegadores baixa um `.zip` já separado por empresa.
+- Relatório de pendências em CSV.
