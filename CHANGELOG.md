@@ -3,6 +3,14 @@
 Todas as mudanças do Corretor SPED, da mais nova para a mais antiga.
 A versão em uso aparece no rodapé do sistema.
 
+## 1.5.3 — 03/12/2026
+
+### Nova correção
+- **CST com redução de base sem valor de redução:** C190 com CST terminado em 20 ou 70 e VL_RED_BC zerado passa para o CST sem redução (070 → 010, 170 → 110, 020 → 000), junto com os itens C170 do mesmo grupo na nota. Valores não mudam. Tira a advertência do PVA "O valor do campo deve ser maior que zero, se os dois últimos dígitos do CST_ICMS = 20 ou 70". Pode ser desligada nas opções.
+
+### Melhoria
+- **Linha igual à do PVA:** pendências e correções mostram a linha no arquivo corrigido (a mesma que o PVA mostra). A linha do arquivo original aparece ao passar o mouse e no relatório CSV, que agora tem as duas colunas.
+
 ## 1.5.2 — 03/12/2026
 
 ### Nova conferência

@@ -11,7 +11,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const VERSION = '1.5.2';
+  const VERSION = '1.5.3';
   const MAX_LOG_POR_CATEGORIA = 3000;
 
   const TIPOS = {
@@ -110,6 +110,7 @@
     corrigirM210: true,
     corrigirCodigosAjuste: true,  // C197/C597/D197 com código inexistente: troca pelo código vigente de mesmo efeito quando é inequívoco (ex.: crédito do Simples Nacional)
     corrigirCest: true,           // 0200 com CEST inexistente/fora de vigência: limpa o campo (opcional)
+    corrigirCstRedBc: true,       // C190/C170 com CST x20/x70 e VL_RED_BC zerado → CST sem redução (x00/x10)
     ajustarE110Docs: true,        // E110 VL_AJ_DEBITOS/VL_AJ_CREDITOS = soma dos ajustes de documento (C197, C597, D197, D737) e recalcula o saldo           // M210/M610 conferidos com os documentos (CST 01/02): cria/ajusta linhas e totaliza M200/M600
     // C170 com CST 50-56 e alíquota zero (não monofásico):
     // 'pendencia' | 'cst70' (sem crédito) | 'aliquotaBasica' (1,65%/7,6%) | 'misto' (uso e consumo → 70, demais → alíquota básica)
@@ -1549,9 +1550,27 @@
     // ---- VL_RED_BC dos analíticos com CST x20/x70 (advertência do PVA: deve ser maior que zero)
     if (tipo === 'ICMS') {
       const POS_RED = { C190: 10, C590: 10, D590: 10, C320: 8, C390: 8, C690: 8, D190: 8 };
+      let itens = [], analiticos = [];
       for (const r of recs) {
+        if (r.del) continue;
+        if (r.reg === 'C100') { itens = []; analiticos = []; continue; }
+        if (r.reg === 'C170') { itens.push(r); continue; }
+        if (r.reg === 'C190') analiticos.push(r);
         const p = POS_RED[r.reg];
-        if (!p || r.del || !/(20|70)$/.test(String(get(r, 2))) || toNum(get(r, p)) > 0) continue;
+        if (!p || !/(20|70)$/.test(String(get(r, 2))) || toNum(get(r, p)) > 0) continue;
+        // C190: CST "com redução" sem redução → mesmo CST sem redução (x70 → x10, x20 → x00), também nos C170 do grupo
+        if (r.reg === 'C190' && op.corrigirCstRedBc) {
+          const cst = String(get(r, 2)), cfop = get(r, 3), aliq = toNum(get(r, 4));
+          const novo = cst.slice(0, -2) + (cst.endsWith('70') ? '10' : '00');
+          const choca = analiticos.some((c) => c !== r && get(c, 2) === novo && get(c, 3) === cfop && !difere(toNum(get(c, 4)), aliq));
+          if (!choca) {
+            const doGrupo = itens.filter((c) => get(c, 10) === cst && get(c, 11) === cfop && !difere(toNum(get(c, 14)), aliq));
+            set(r, 2, novo);
+            doGrupo.forEach((c) => set(c, 10, novo));
+            fx('CST sem redução de base', `C190 CFOP ${cfop}: CST ${cst} → ${novo} (VL_RED_BC zerado: sem redução de base)${doGrupo.length ? ` e ${doGrupo.length} item(ns) C170` : ''} — valores não mudam`, r.line, 'C190');
+            continue;
+          }
+        }
         pe('aviso', 'Advertência do PVA', `${r.reg} CST ${get(r, 2)} CFOP ${get(r, 3)}: VL_RED_BC = ${get(r, p) || '0'} — com CST terminado em 20 ou 70 o PVA espera o valor da redução da base maior que zero`, r.line, r.reg,
           'É só advertência (não impede a transmissão). O valor da redução está no XML da nota: corrija o CST ou informe a redução no ERP.');
       }
@@ -1937,7 +1956,11 @@
 
   function resultado(info, recs, correcoes, pendencias, extra) {
     const texto = recs.map((r) => '|' + r.f.join('|') + '|').join('\r\n') + '\r\n';
-    const pend = pendencias.items.slice().sort((a, b) => (a.nivel === b.nivel ? (a.line || 0) - (b.line || 0) : a.nivel === 'erro' ? -1 : 1));
+    // linha de cada item no arquivo corrigido (a que o PVA mostra); null = registro retirado do arquivo
+    const nova = new Map();
+    recs.forEach((r, i) => { if (r.line) nova.set(r.line, i + 1); });
+    for (const o of [...correcoes.items, ...pendencias.items]) o.linhaNova = o.line ? nova.get(o.line) || null : null;
+    const pend = pendencias.items.slice().sort((a, b) => (a.nivel === b.nivel ? (a.linhaNova || a.line || 0) - (b.linhaNova || b.line || 0) : a.nivel === 'erro' ? -1 : 1));
     return {
       versao: VERSION,
       info: info || {},

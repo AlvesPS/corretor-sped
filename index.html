@@ -337,7 +337,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const VERSION = '1.5.2';
+  const VERSION = '1.5.3';
   const MAX_LOG_POR_CATEGORIA = 3000;
 
   const TIPOS = {
@@ -436,6 +436,7 @@
     corrigirM210: true,
     corrigirCodigosAjuste: true,  // C197/C597/D197 com código inexistente: troca pelo código vigente de mesmo efeito quando é inequívoco (ex.: crédito do Simples Nacional)
     corrigirCest: true,           // 0200 com CEST inexistente/fora de vigência: limpa o campo (opcional)
+    corrigirCstRedBc: true,       // C190/C170 com CST x20/x70 e VL_RED_BC zerado → CST sem redução (x00/x10)
     ajustarE110Docs: true,        // E110 VL_AJ_DEBITOS/VL_AJ_CREDITOS = soma dos ajustes de documento (C197, C597, D197, D737) e recalcula o saldo           // M210/M610 conferidos com os documentos (CST 01/02): cria/ajusta linhas e totaliza M200/M600
     // C170 com CST 50-56 e alíquota zero (não monofásico):
     // 'pendencia' | 'cst70' (sem crédito) | 'aliquotaBasica' (1,65%/7,6%) | 'misto' (uso e consumo → 70, demais → alíquota básica)
@@ -1875,9 +1876,27 @@
     // ---- VL_RED_BC dos analíticos com CST x20/x70 (advertência do PVA: deve ser maior que zero)
     if (tipo === 'ICMS') {
       const POS_RED = { C190: 10, C590: 10, D590: 10, C320: 8, C390: 8, C690: 8, D190: 8 };
+      let itens = [], analiticos = [];
       for (const r of recs) {
+        if (r.del) continue;
+        if (r.reg === 'C100') { itens = []; analiticos = []; continue; }
+        if (r.reg === 'C170') { itens.push(r); continue; }
+        if (r.reg === 'C190') analiticos.push(r);
         const p = POS_RED[r.reg];
-        if (!p || r.del || !/(20|70)$/.test(String(get(r, 2))) || toNum(get(r, p)) > 0) continue;
+        if (!p || !/(20|70)$/.test(String(get(r, 2))) || toNum(get(r, p)) > 0) continue;
+        // C190: CST "com redução" sem redução → mesmo CST sem redução (x70 → x10, x20 → x00), também nos C170 do grupo
+        if (r.reg === 'C190' && op.corrigirCstRedBc) {
+          const cst = String(get(r, 2)), cfop = get(r, 3), aliq = toNum(get(r, 4));
+          const novo = cst.slice(0, -2) + (cst.endsWith('70') ? '10' : '00');
+          const choca = analiticos.some((c) => c !== r && get(c, 2) === novo && get(c, 3) === cfop && !difere(toNum(get(c, 4)), aliq));
+          if (!choca) {
+            const doGrupo = itens.filter((c) => get(c, 10) === cst && get(c, 11) === cfop && !difere(toNum(get(c, 14)), aliq));
+            set(r, 2, novo);
+            doGrupo.forEach((c) => set(c, 10, novo));
+            fx('CST sem redução de base', `C190 CFOP ${cfop}: CST ${cst} → ${novo} (VL_RED_BC zerado: sem redução de base)${doGrupo.length ? ` e ${doGrupo.length} item(ns) C170` : ''} — valores não mudam`, r.line, 'C190');
+            continue;
+          }
+        }
         pe('aviso', 'Advertência do PVA', `${r.reg} CST ${get(r, 2)} CFOP ${get(r, 3)}: VL_RED_BC = ${get(r, p) || '0'} — com CST terminado em 20 ou 70 o PVA espera o valor da redução da base maior que zero`, r.line, r.reg,
           'É só advertência (não impede a transmissão). O valor da redução está no XML da nota: corrija o CST ou informe a redução no ERP.');
       }
@@ -2263,7 +2282,11 @@
 
   function resultado(info, recs, correcoes, pendencias, extra) {
     const texto = recs.map((r) => '|' + r.f.join('|') + '|').join('\r\n') + '\r\n';
-    const pend = pendencias.items.slice().sort((a, b) => (a.nivel === b.nivel ? (a.line || 0) - (b.line || 0) : a.nivel === 'erro' ? -1 : 1));
+    // linha de cada item no arquivo corrigido (a que o PVA mostra); null = registro retirado do arquivo
+    const nova = new Map();
+    recs.forEach((r, i) => { if (r.line) nova.set(r.line, i + 1); });
+    for (const o of [...correcoes.items, ...pendencias.items]) o.linhaNova = o.line ? nova.get(o.line) || null : null;
+    const pend = pendencias.items.slice().sort((a, b) => (a.nivel === b.nivel ? (a.linhaNova || a.line || 0) - (b.linhaNova || b.line || 0) : a.nivel === 'erro' ? -1 : 1));
     return {
       versao: VERSION,
       info: info || {},
@@ -2324,6 +2347,7 @@
     { id: 'ajustarM205', g: 'val', t: 'Ajustar M205/M605 (códigos de receita)', d: 'Faz a soma bater com os campos 08 e 12 do M200/M600 e cria o registro se faltar' },
     { id: 'corrigirCstMonofasico', g: 'val', t: 'Monofásicos com crédito (corrige o aviso do PVA)', d: 'CST 50 com crédito tomado em revenda de monofásico → CST 70. Retira o crédito e recalcula o bloco M.' },
     { id: 'corrigirCfopSemCredito', g: 'val', t: 'CFOP sem direito a crédito (corrige o aviso do PVA)', d: 'Bonificação, brinde, amostra, comodato, conserto etc. com CST 50 → CST 98. Retira o crédito e recalcula o bloco M.' },
+    { id: 'corrigirCstRedBc', g: 'val', t: 'CST com redução sem valor de redução', d: 'C190 com CST terminado em 20 ou 70 e VL_RED_BC zerado passa para o CST sem redução (070 → 010, 020 → 000), junto com os itens C170 da nota. Valores não mudam. Tira a advertência do PVA.' },
     { id: 'ajustarE110Docs', g: 'val', t: 'Ajustes do E110 pelos documentos', d: 'VL_AJ_DEBITOS e VL_AJ_CREDITOS iguais à soma dos C197/C597/D197/D737 (como o PVA exige) e saldo recalculado. Se o ICMS a recolher mudar, aparece no impacto fiscal.' },
     { id: 'corrigirM210', g: 'val', t: 'M210/M610 conferidos com os documentos', d: 'Cria as linhas que faltam (ex.: COD_CONT 52 do CST 02) e acerta receita e base pela soma dos itens. Recalcula a contribuição e o M200/M600; o impacto fiscal aparece no resultado.' },
     { id: 'validarLeiauteGuia', g: 'val', t: 'Conferir campos pelo Guia Prático', d: 'Avisa quando um campo foge do tipo, tamanho, casas decimais ou valores válidos do leiaute (Guias Práticos EFD ICMS/IPI e Contribuições). Só aponta, não altera.' },
@@ -2738,9 +2762,9 @@
     const r = a.res;
     const q = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
     const linhas = [['Cliente', r.info.nome, 'CNPJ', fmtCnpj(r.info.cnpj), 'Período', r.info.periodo].map(q).join(';'), '',
-      ['Tipo', 'Nível', 'Categoria', 'Linha original', 'Registro', 'Descrição', 'Orientação'].map(q).join(';')];
-    r.pendencias.forEach((p) => linhas.push(['Pendência', p.nivel, p.cat, p.line, p.reg, p.msg, p.dica].map(q).join(';')));
-    r.correcoes.forEach((c) => linhas.push(['Correção aplicada', '', c.cat, c.line, c.reg, c.msg, ''].map(q).join(';')));
+      ['Tipo', 'Nível', 'Categoria', 'Linha no corrigido', 'Linha original', 'Registro', 'Descrição', 'Orientação'].map(q).join(';')];
+    r.pendencias.forEach((p) => linhas.push(['Pendência', p.nivel, p.cat, p.linhaNova || '', p.line, p.reg, p.msg, p.dica].map(q).join(';')));
+    r.correcoes.forEach((c) => linhas.push(['Correção aplicada', '', c.cat, c.linhaNova || '', c.line, c.reg, c.msg, ''].map(q).join(';')));
     return '﻿' + linhas.join('\r\n');
   }
 
@@ -2753,7 +2777,7 @@
   function listaHTML(a) {
     const r = a.res;
     const f = a.filtro.toLowerCase();
-    const casa = (i) => !f || [i.msg, i.reg, i.cat, i.line, i.dica].join(' ').toLowerCase().includes(f);
+    const casa = (i) => !f || [i.msg, i.reg, i.cat, i.line, i.linhaNova, i.dica].join(' ').toLowerCase().includes(f);
     if (a.aba === 'prev') {
       const ls = r.texto.split('\r\n');
       const max = 2000;
@@ -2776,7 +2800,7 @@
       const extra = total >= 3000 && total > arr.length && !f && !a.nivel ? ` de ${total.toLocaleString('pt-BR')} (lista limitada — veja o CSV)` : '';
       h += `<details class="grp" ${g.size <= 6 ? 'open' : ''}><summary><span class="pill ${nivel}">${nivel === 'fix' ? 'corrigido' : nivel}</span>${esc(cat)}<span class="n">${arr.length}${extra}</span></summary>`;
       for (const i of arr.slice(0, 1500)) {
-        h += `<div class="row"><div class="ln">${i.line ? 'linha ' + i.line : '—'}</div><div class="rg">${esc(i.reg || '')}</div><div>${esc(i.msg)}${i.dica ? `<div class="dica">💡 ${esc(i.dica)}</div>` : ''}</div></div>`;
+        h += `<div class="row"><div class="ln" title="${i.line ? (i.linhaNova ? `Linha ${i.linhaNova} no arquivo corrigido (a mesma do PVA) · linha ${i.line} no arquivo original` : `Linha ${i.line} do arquivo original — registro retirado na correção`) : ''}">${i.linhaNova ? 'linha ' + i.linhaNova : i.line ? `<s>linha ${i.line}</s>` : '—'}</div><div class="rg">${esc(i.reg || '')}</div><div>${esc(i.msg)}${i.dica ? `<div class="dica">💡 ${esc(i.dica)}</div>` : ''}</div></div>`;
       }
       if (arr.length > 1500) h += `<div class="row"><div></div><div></div><div class="dica">… mais ${arr.length - 1500} itens — baixe o relatório CSV</div></div>`;
       h += '</details>';
