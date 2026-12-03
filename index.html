@@ -305,7 +305,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const VERSION = '1.4.0';
+  const VERSION = '1.4.1';
   const MAX_LOG_POR_CATEGORIA = 3000;
 
   const TIPOS = {
@@ -2483,8 +2483,11 @@
   drop.addEventListener('drop', (ev) => carregar(ev.dataTransfer.files));
   $('#inp').addEventListener('change', (ev) => { carregar(ev.target.files); ev.target.value = ''; });
 
-  async function carregar(files, demo = false) {
-    if (!files || !files.length) return;
+  async function carregar(lista, demo = false) {
+    // Copia já: o FileList do <input> é esvaziado quando o campo é limpo (value = '') e o do arrastar
+    // expira após o evento — sem a cópia, só o primeiro arquivo era lido.
+    const files = Array.from(lista || []);
+    if (!files.length) return;
     $('#falha').hidden = true;
     for (const f of files) {
       let bytes;

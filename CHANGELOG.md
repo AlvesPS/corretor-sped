@@ -3,6 +3,11 @@
 Todas as mudanças do Corretor SPED, da mais nova para a mais antiga.
 A versão em uso aparece no rodapé do sistema.
 
+## 1.4.1 — 03/12/2026
+
+### Correção
+- **Vários arquivos de uma vez:** ao selecionar mais de um arquivo em "Escolher arquivos", só o primeiro era carregado. Agora todos são processados (também ao arrastar).
+
 ## 1.4.0 — 03/12/2026
 
 ### Novas correções
