@@ -11,7 +11,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const VERSION = '1.5.1';
+  const VERSION = '1.5.2';
   const MAX_LOG_POR_CATEGORIA = 3000;
 
   const TIPOS = {
@@ -1543,6 +1543,17 @@
           pe('erro', 'Apuração ICMS', `E115.COD_INF_ADIC "${cod}" inválido: ${motivo}`, r.line, 'E115',
             validos.length ? `Códigos vigentes de ${uf} no período: ${validos.slice(0, 12).join(', ')}${validos.length > 12 ? ` e mais ${validos.length - 12}` : ''}. Corrija no ERP.` : 'Exclua o E115 no ERP.');
         }
+      }
+    }
+
+    // ---- VL_RED_BC dos analíticos com CST x20/x70 (advertência do PVA: deve ser maior que zero)
+    if (tipo === 'ICMS') {
+      const POS_RED = { C190: 10, C590: 10, D590: 10, C320: 8, C390: 8, C690: 8, D190: 8 };
+      for (const r of recs) {
+        const p = POS_RED[r.reg];
+        if (!p || r.del || !/(20|70)$/.test(String(get(r, 2))) || toNum(get(r, p)) > 0) continue;
+        pe('aviso', 'Advertência do PVA', `${r.reg} CST ${get(r, 2)} CFOP ${get(r, 3)}: VL_RED_BC = ${get(r, p) || '0'} — com CST terminado em 20 ou 70 o PVA espera o valor da redução da base maior que zero`, r.line, r.reg,
+          'É só advertência (não impede a transmissão). O valor da redução está no XML da nota: corrija o CST ou informe a redução no ERP.');
       }
     }
 

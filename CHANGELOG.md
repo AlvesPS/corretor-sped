@@ -3,6 +3,11 @@
 Todas as mudanças do Corretor SPED, da mais nova para a mais antiga.
 A versão em uso aparece no rodapé do sistema.
 
+## 1.5.2 — 03/12/2026
+
+### Nova conferência
+- **VL_RED_BC com CST terminado em 20 ou 70:** aponta, como aviso, os analíticos (C190, C590, C320, C390, C690, D190, D590) com redução de base zerada — a advertência do PVA "O valor do campo deve ser maior que zero, se os dois últimos dígitos do CST_ICMS = 20 ou 70". O valor da redução vem do XML da nota, então não é preenchido automaticamente; a advertência não impede a transmissão.
+
 ## 1.5.1 — 03/12/2026
 
 ### Correção
