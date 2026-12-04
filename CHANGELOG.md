@@ -3,6 +3,25 @@
 Todas as mudanças do Corretor SPED, da mais nova para a mais antiga.
 A versão em uso aparece no rodapé do sistema.
 
+## 1.8.0 — 04/12/2026
+
+### Novas correções
+- **CEST pelo NCM:** CEST inválido no 0200 é trocado pelo CEST que corresponde ao NCM do item (tabela do Convênio ICMS 142/18). Sem correspondência, o campo fica vazio, como antes.
+- **CST x70 sem redução na entrada:** com CFOP de entrada com substituição tributária (1401 a 1411, 2401 a 2411) vira x60; nas demais entradas, x00. Na saída, vira x10. CST x20 sem redução continua virando x00.
+- **C101/D101 em operação dentro do estado:** o registro de partilha do ICMS (EC 87/15) é retirado quando o participante é da mesma UF da empresa.
+- **0205 retirado:** o histórico de alteração do item é retirado do arquivo.
+- **0150 sem CNPJ:** o CNPJ/CPF é preenchido pela chave da NF-e. Se o mesmo participante aparece em notas com CNPJs diferentes, é criado um participante para cada CNPJ.
+- **Quantidade de campos:** registros com campos a menos são completados; campos vazios a mais no fim são retirados. Se os campos a mais têm conteúdo, continua como pendência.
+- **EFD-Contribuições:**
+  - C111 cujo processo não está no 1010/1020 é retirado.
+  - C175, C501 e C505 repetidos (mesmo CST, CFOP/conta e alíquotas) são somados num só.
+
+### Conferência corrigida
+- C500 da EFD-Contribuições: o participante passa a ser lido no campo certo. Antes, aparecia um erro falso de participante inexistente.
+
+### Ajustes
+- Os novos ajustes vêm ligados e são ligados uma vez nos clientes já cadastrados.
+
 ## 1.7.0 — 04/12/2026
 
 ### Todos os ajustes ligados
