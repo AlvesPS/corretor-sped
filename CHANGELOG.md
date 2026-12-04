@@ -3,6 +3,19 @@
 Todas as mudanças do Corretor SPED, da mais nova para a mais antiga.
 A versão em uso aparece no rodapé do sistema.
 
+## 1.6.0 — 04/12/2026
+
+### Novas correções
+- **CPF/CNPJ fictício no 0150:** CPF ou CNPJ com todos os dígitos iguais (ex.: 00000000000 de "consumidor final") fica vazio. Corrige o erro do PVA "CPF inválido".
+- **Participante pela chave da NF-e:** nota de terceiros cujo participante não tem o CNPJ da chave passa a usar o participante do 0150 que tem esse CNPJ. Corrige "O CNPJ/CPF da chave do documento eletrônico não confere com o CNPJ/CPF do participante informado". Sem participante com o CNPJ da chave, aponta o erro.
+- **E116 conferido pela tabela de códigos de receita da UF (PVA):** E116 zerado com código inválido e sem ICMS a recolher é retirado. Com valor, aponta o erro "Código inválido. Utilizar código da Tabela de Código de Receitas da UF do informante" com a orientação.
+
+### Nova conferência
+- **0100 sem COD_MUN:** aponta o erro "Campo obrigatório" do município do contabilista.
+
+### Manutenção
+- `gerar-tabelas-pva.js` também extrai a tabela de códigos de receita por UF e aceita arquivos com quebra de linha do Windows (o `gerar-leiaute.js` também).
+
 ## 1.5.3 — 03/12/2026
 
 ### Nova correção

@@ -2,6 +2,7 @@
 // usa e grava entre os marcadores <tabelas-pva> do sped-engine.js:
 //   TAB_INF_ADIC — 5.2  Informações Adicionais da Apuração (E115), por UF
 //   TAB_AJ_DOC   — 5.3  Ajustes/Benefícios/Incentivos de documentos fiscais (C197, C597, D197...), por UF
+//   TAB_COD_REC  — Códigos de receita da UF (E116.COD_REC), por UF
 //   TAB_CEST     — Código Especificador da Substituição Tributária (0200.CEST)
 // Formato de cada item: CÓDIGO[:DT_INI[-DT_FIM]] (datas ddmmaaaa). Para a 5.3 guarda também uma marca
 // "s" nos códigos de crédito de compra do Simples Nacional (usada para sugerir/corrigir códigos inválidos).
@@ -28,7 +29,7 @@ let js = '  // <tabelas-pva> gerado por gerar-tabelas-pva.js a partir das tabela
 js += `  // Extraído em ${new Date().toISOString().slice(0, 10)}. Não editar à mão. UF fora da lista = sem tabela publicada.\n`;
 
 const resumo = [];
-for (const [nome, tabela, marca] of [['TAB_INF_ADIC', 'INF_ADIC_APUR'], ['TAB_AJ_DOC', 'AJ_BENEF_INCENTIVO', true]]) {
+for (const [nome, tabela, marca] of [['TAB_INF_ADIC', 'INF_ADIC_APUR'], ['TAB_AJ_DOC', 'AJ_BENEF_INCENTIVO', true], ['TAB_COD_REC', 'REC_REF_OBRIGACAO']]) {
   const ult = ultimas(tabela);
   js += `  const ${nome} = {\n`;
   let n = 0;
@@ -55,7 +56,7 @@ js += '  // </tabelas-pva>\n';
 
 const alvo = path.join(__dirname, 'sped-engine.js');
 const motor = fs.readFileSync(alvo, 'utf8');
-const re = /  \/\/ <tabelas-pva>[\s\S]*?\/\/ <\/tabelas-pva>\n/;
+const re = /  \/\/ <tabelas-pva>[\s\S]*?\/\/ <\/tabelas-pva>\r?\n/;
 if (!re.test(motor)) throw new Error('Marcadores <tabelas-pva> não encontrados no sped-engine.js');
 fs.writeFileSync(alvo, motor.replace(re, () => js));
 console.log(resumo.join('\n') + `\nGravado no sped-engine.js (${(js.length / 1024).toFixed(0)} KB)`);

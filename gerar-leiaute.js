@@ -73,7 +73,7 @@ js += '  };\n  // </leiaute-guia>\n';
 
 const alvo = path.join(__dirname, 'sped-engine.js');
 const motor = fs.readFileSync(alvo, 'utf8');
-const re = /  \/\/ <leiaute-guia>[\s\S]*?\/\/ <\/leiaute-guia>\n/;
+const re = /  \/\/ <leiaute-guia>[\s\S]*?\/\/ <\/leiaute-guia>\r?\n/;
 if (!re.test(motor)) throw new Error('Marcadores <leiaute-guia> não encontrados no sped-engine.js');
 fs.writeFileSync(alvo, motor.replace(re, () => js));
 const nReg = Object.keys(campos.ICMS).length + Object.keys(campos.CONTRIB).length;
