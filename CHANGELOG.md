@@ -3,6 +3,13 @@
 Todas as mudanças do Corretor SPED, da mais nova para a mais antiga.
 A versão em uso aparece no rodapé do sistema.
 
+## 1.7.0 — 04/12/2026
+
+### Todos os ajustes ligados
+- **"Recalcular C100 pela soma dos C190" e "Recalcular apuração" passam a vir ligados**, como todos os outros ajustes.
+- Ao abrir a nova versão, a página liga **uma vez** todos os ajustes no "padrão para clientes novos" e em todos os clientes já cadastrados no navegador. Depois disso, quem quiser pode desligar algum ajuste de um cliente em "⚙ Ajustes".
+- Quando o recálculo da apuração muda o ICMS a recolher, aparece no impacto fiscal (e o E116 acompanha, quando há uma única obrigação).
+
 ## 1.6.0 — 04/12/2026
 
 ### Novas correções

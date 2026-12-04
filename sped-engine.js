@@ -11,7 +11,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const VERSION = '1.6.0';
+  const VERSION = '1.7.0';
   const MAX_LOG_POR_CATEGORIA = 3000;
 
   const TIPOS = {
@@ -127,8 +127,8 @@
     removerNaoReferenciados: true,// remove 0150/0190/0200/0400/0450/0460 sem uso
     corrigirCanceladas: true,     // C100 cancelada/denegada/inutilizada: limpa campos e filhos
     corrigirFormatos: true,       // CNPJ/CPF/CEP com pontuação, datas, decimais com ponto
-    recalcularC100: false,        // ajusta BC/ICMS/ST/IPI do C100 pela soma dos C190
-    recalcularApuracao: false,    // recalcula E110 (ICMS) e M200/M600 (Contribuições)
+    recalcularC100: true,         // ajusta BC/ICMS/ST/IPI do C100 pela soma dos C190
+    recalcularApuracao: true,     // recalcula E110 (ICMS) e M200/M600 (Contribuições)
     ajustarM205: true,            // gera/ajusta M205/M605 para bater com M200/M600 campos 08 e 12
     cstMonofasicoSemCredito: true,// C170 monofásico com CST 50-56, alíquota e crédito zero → CST 70 (não altera valores)
     corrigirCstMonofasico: true,  // idem, quando houve crédito tomado: retira o crédito e recalcula o bloco M
@@ -1671,7 +1671,7 @@
         }
         if (ajustes.length) fx('Valores recalculados', `E110: ${ajustes.join('; ')}`, r.line, 'E110');
         const delta = round2(toNum(get(r, 13)) - toNum(antes13));
-        if (forcar && delta !== 0) pe('aviso', 'Impacto fiscal', `E110: ICMS a recolher ${antes13} → ${get(r, 13)} (${delta > 0 ? '+' : ''}${fmt(delta)}) após igualar os ajustes à soma dos C197/C597/D197/D737`, r.line, 'E110',
+        if (delta !== 0) pe('aviso', 'Impacto fiscal', `E110: ICMS a recolher ${antes13} → ${get(r, 13)} (${delta > 0 ? '+' : ''}${fmt(delta)}) ${forcar ? 'após igualar os ajustes à soma dos C197/C597/D197/D737' : 'após recalcular a apuração'}`, r.line, 'E110',
           delta > 0 ? 'O E110 tinha ajuste sem documento correspondente. Confira o DAE/guia antes de transmitir; se o ajuste existe, lance-o no documento (C197) ou no E111 pelo ERP.' : 'Confira o DAE/guia antes de transmitir.');
 
         // E116: COD_REC pela tabela de códigos de receita da UF (PVA)

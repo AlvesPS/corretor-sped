@@ -337,7 +337,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const VERSION = '1.6.0';
+  const VERSION = '1.7.0';
   const MAX_LOG_POR_CATEGORIA = 3000;
 
   const TIPOS = {
@@ -453,8 +453,8 @@
     removerNaoReferenciados: true,// remove 0150/0190/0200/0400/0450/0460 sem uso
     corrigirCanceladas: true,     // C100 cancelada/denegada/inutilizada: limpa campos e filhos
     corrigirFormatos: true,       // CNPJ/CPF/CEP com pontuação, datas, decimais com ponto
-    recalcularC100: false,        // ajusta BC/ICMS/ST/IPI do C100 pela soma dos C190
-    recalcularApuracao: false,    // recalcula E110 (ICMS) e M200/M600 (Contribuições)
+    recalcularC100: true,         // ajusta BC/ICMS/ST/IPI do C100 pela soma dos C190
+    recalcularApuracao: true,     // recalcula E110 (ICMS) e M200/M600 (Contribuições)
     ajustarM205: true,            // gera/ajusta M205/M605 para bater com M200/M600 campos 08 e 12
     cstMonofasicoSemCredito: true,// C170 monofásico com CST 50-56, alíquota e crédito zero → CST 70 (não altera valores)
     corrigirCstMonofasico: true,  // idem, quando houve crédito tomado: retira o crédito e recalcula o bloco M
@@ -1997,7 +1997,7 @@
         }
         if (ajustes.length) fx('Valores recalculados', `E110: ${ajustes.join('; ')}`, r.line, 'E110');
         const delta = round2(toNum(get(r, 13)) - toNum(antes13));
-        if (forcar && delta !== 0) pe('aviso', 'Impacto fiscal', `E110: ICMS a recolher ${antes13} → ${get(r, 13)} (${delta > 0 ? '+' : ''}${fmt(delta)}) após igualar os ajustes à soma dos C197/C597/D197/D737`, r.line, 'E110',
+        if (delta !== 0) pe('aviso', 'Impacto fiscal', `E110: ICMS a recolher ${antes13} → ${get(r, 13)} (${delta > 0 ? '+' : ''}${fmt(delta)}) ${forcar ? 'após igualar os ajustes à soma dos C197/C597/D197/D737' : 'após recalcular a apuração'}`, r.line, 'E110',
           delta > 0 ? 'O E110 tinha ajuste sem documento correspondente. Confira o DAE/guia antes de transmitir; se o ajuste existe, lance-o no documento (C197) ou no E111 pelo ERP.' : 'Confira o DAE/guia antes de transmitir.');
 
         // E116: COD_REC pela tabela de códigos de receita da UF (PVA)
@@ -2446,7 +2446,7 @@
     { id: 'corrigirCest', g: 'seg', t: 'CEST inexistente no cadastro de itens', d: 'Limpa o CEST do 0200 que não existe na tabela nacional ou está fora de vigência (campo opcional).' },
     { id: 'corrigirE115', g: 'seg', t: 'E115 com código inválido (tabela 5.2 da UF)', d: 'Remove o E115 cujo código não existe ou não está vigente na tabela da UF, ou de UF sem tabela (ex.: SP). Só declaratório: não altera imposto. Se tinha valor, avisa o que deixou de ser declarado.' },
     { id: 'recalcularC100', g: 'val', t: 'Recalcular C100 pela soma dos C190', d: 'BC ICMS, ICMS, BC ST, ICMS ST e IPI (EFD ICMS/IPI)' },
-    { id: 'recalcularApuracao', g: 'val', t: 'Recalcular apuração', d: 'E110 (ICMS) e M200/M600 (PIS/COFINS)' },
+    { id: 'recalcularApuracao', g: 'val', t: 'Recalcular apuração', d: 'E110 (ICMS) e M200/M600 (PIS/COFINS). Se o imposto a recolher mudar, aparece no impacto fiscal.' },
   ];
   const CODREC_UI = [
     ['pisNC', 'PIS não cumulativo (M205, campo 08)', '6912-01'], ['cofinsNC', 'COFINS não cumulativa (M605, campo 08)', '5856-01'],
@@ -2472,8 +2472,17 @@
   let store = { padrao: { ...SpedEngine.OPCOES_PADRAO }, perfis: {} };
   try {
     const salvo = JSON.parse(localStorage.getItem(CHAVE) || 'null');
-    if (salvo && salvo.perfis) store = { padrao: { ...SpedEngine.OPCOES_PADRAO, ...(salvo.padrao || {}) }, perfis: salvo.perfis };
+    if (salvo && salvo.perfis) store = { padrao: { ...SpedEngine.OPCOES_PADRAO, ...(salvo.padrao || {}) }, perfis: salvo.perfis, ajustesV: salvo.ajustesV };
   } catch (e) { persistente = false; }
+  // v1.7.0: todos os ajustes ligados — uma vez, no padrão e em todos os clientes já cadastrados neste navegador
+  const AJUSTES_V = 2;
+  if ((store.ajustesV || 1) < AJUSTES_V) {
+    const ligar = (o) => { for (const k in SpedEngine.OPCOES_PADRAO) if (typeof SpedEngine.OPCOES_PADRAO[k] === 'boolean') o[k] = true; return o; };
+    ligar(store.padrao);
+    Object.values(store.perfis).forEach((p) => { p.opcoes = ligar({ ...SpedEngine.OPCOES_PADRAO, ...(p.opcoes || {}) }); });
+    store.ajustesV = AJUSTES_V;
+    salvar();
+  }
   function salvar() {
     try { localStorage.setItem(CHAVE, JSON.stringify(store)); }
     catch (e) {
