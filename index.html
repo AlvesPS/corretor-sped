@@ -335,7 +335,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const VERSION = '1.8.3';
+  const VERSION = '1.8.4';
   const MAX_LOG_POR_CATEGORIA = 3000;
 
   const TIPOS = {
@@ -2493,7 +2493,8 @@
       const sit = get(r, 6), mod = get(r, 5), num = get(r, 8), chv = get(r, 9), emit = get(r, 3);
       const cancelada = !!CANCELADAS[sit];
       // duplicidade
-      const chaveDup = chv || [get(r, 2), emit, get(r, 4), mod, get(r, 7), num].join('|');
+      // o PVA só considera repetido o documento com a mesma operação (entrada/saída) e o mesmo emitente: a nota própria pode vir uma vez como entrada e outra como saída
+      const chaveDup = [get(r, 2), emit, chv || [get(r, 4), mod, get(r, 7), num].join('|')].join('|');
       if (vistos.has(chaveDup)) pe('erro', 'Duplicidade', `C100 nº ${num} duplicado (mesmo documento já informado na linha ${vistos.get(chaveDup)})`, r.line, reg, 'Exclua a duplicidade no ERP.');
       else vistos.set(chaveDup, r.line);
 

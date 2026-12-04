@@ -3,6 +3,11 @@
 Todas as mudanças do Corretor SPED, da mais nova para a mais antiga.
 A versão em uso aparece no rodapé do sistema.
 
+## 1.8.4 — 04/12/2026
+
+### Conferência corrigida
+- **C100 duplicado:** a mesma nota informada uma vez como entrada e outra como saída (por exemplo, nota própria) não é mais acusada como duplicidade. O PVA só considera repetido o documento com a mesma operação e o mesmo emitente. O erro era falso e aparecia em arquivos que o PVA valida sem erro.
+
 ## 1.8.3 — 04/12/2026
 
 ### Correção ajustada
