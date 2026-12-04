@@ -3,6 +3,15 @@
 Todas as mudanças do Corretor SPED, da mais nova para a mais antiga.
 A versão em uso aparece no rodapé do sistema.
 
+## 1.8.2 — 04/12/2026
+
+### Novas correções
+- **Alíquota do CST 01 pelo regime (EFD-Contribuições):** corrige "Devem ser informadas alíquotas básicas para operações com CST = 01, de acordo com o indicador da incidência tributária no período". No regime cumulativo (0110 = 2), CST 01 com 1,65%/7,6% passa a 0,65%/3%, e no não cumulativo é o contrário. O valor do item e o total da nota são recalculados, e o bloco M é refeito pelos documentos. Isso também corrige "Não deverá existir um registro M210/M610 para Código de Contribuição Social e Alíquota não informados nos documentos".
+- **MES_REF das obrigações:** E116, E250 e E316 sem MES_REF (campo obrigatório) passam a ter o mês do período. O E316 criado pelo sistema já sai com ele.
+
+### Tela
+- Os links para o GitHub e para "O que mudou" saíram do rodapé.
+
 ## 1.8.1 — 04/12/2026
 
 ### Novas correções

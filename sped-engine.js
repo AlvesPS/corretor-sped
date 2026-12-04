@@ -11,7 +11,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const VERSION = '1.8.1';
+  const VERSION = '1.8.2';
   const MAX_LOG_POR_CATEGORIA = 3000;
 
   const TIPOS = {
@@ -168,6 +168,8 @@
     mesclarDuplicados: true,      // EFD-Contribuições: C175, C501 e C505 repetidos na mesma nota somados numa linha
     corrigirCfopUf: true,         // C170/C190 com CFOP de primeiro dígito diferente na mesma nota → dígito pelo destino (UF do participante)
     corrigirNatRec: true,         // M410/M810 com NAT_REC fora da tabela do CST → código válido (zeros à esquerda ou o código irmão que começa igual)
+    corrigirAliqRegime: true,     // EFD-Contribuições: CST 01 com alíquota básica do outro regime (0110) → alíquota do regime e valor recalculado
+    preencherMesRef: true,        // E116/E250/E316 sem MES_REF → mês do período
     corrigirE316: true,           // E316 que não fecha com o E310 (DIFAL/FCP a recolher) → ajustado ou criado
     ajustarQtdCampos: true,       // registro com campos a menos (completa com vazios) ou com campos vazios sobrando no fim (retira)
     corrigirCstRedBc: true,       // C190/C170 com CST x20/x70 e VL_RED_BC zerado → CST sem redução (x00/x10)
@@ -495,8 +497,39 @@
     const reg0110 = recs.find((r) => r.reg === '0110');
     const regime = reg0110 ? get(reg0110, 2) : '';
     if (!/^[123]$/.test(regime)) return;
-    const coop = /^0[14]$/.test(get(r0, 13));
     const aliq4 = (n) => n.toFixed(4).replace('.', ',');
+
+    // CST 01 com a alíquota básica do outro regime: no cumulativo (0110 = 2) 0,65%/3%, no não cumulativo (0110 = 1) 1,65%/7,6%
+    if (op.corrigirAliqRegime && (regime === '1' || regime === '2')) {
+      const DE = regime === '2' ? { PIS: '1,6500', COFINS: '7,6000' } : { PIS: '0,6500', COFINS: '3,0000' };
+      const PARA = regime === '2' ? { PIS: 0.65, COFINS: 3 } : { PIS: 1.65, COFINS: 7.6 };
+      // [registro]: lados [imposto, CST, BC, ALIQ, VL] e campos do total no documento pai [VL_PIS, VL_COFINS]
+      const MAPA = {
+        C170: { lados: [['PIS', 25, 26, 27, 30], ['COFINS', 31, 32, 33, 36]], pai: 'C100', tot: { PIS: 26, COFINS: 27 } },
+        C175: { lados: [['PIS', 5, 6, 7, 10], ['COFINS', 11, 12, 13, 16]], pai: 'C100', tot: { PIS: 26, COFINS: 27 } },
+        A170: { lados: [['PIS', 9, 10, 11, 12], ['COFINS', 13, 14, 15, 16]], pai: 'A100', tot: { PIS: 16, COFINS: 18 } },
+        C181: { lados: [['PIS', 2, 6, 7, 10]] }, C185: { lados: [['COFINS', 2, 6, 7, 10]] },
+        D201: { lados: [['PIS', 2, 4, 5, 6]] }, D205: { lados: [['COFINS', 2, 4, 5, 6]] },
+      };
+      let pai = null;
+      for (const r of recs) {
+        if (r.del) continue;
+        if (r.reg === 'C100' || r.reg === 'A100') { pai = r; continue; }
+        const m = MAPA[r.reg];
+        if (!m) continue;
+        const mud = [];
+        for (const [imp, iCst, iBc, iAliq, iVl] of m.lados) {
+          if (get(r, iCst) !== '01' || aliq4(toNum(get(r, iAliq))) !== DE[imp]) continue;
+          const antes = toNum(get(r, iVl));
+          const novo = round2((toNum(get(r, iBc)) * PARA[imp]) / 100);
+          set(r, iAliq, aliq4(PARA[imp])); set(r, iVl, fmt(novo));
+          if (m.pai && pai && pai.reg === m.pai) set(pai, m.tot[imp], fmt(toNum(get(pai, m.tot[imp])) - antes + novo));
+          mud.push(`${imp} ${DE[imp]}% → ${aliq4(PARA[imp])}% (valor ${fmt(antes)} → ${fmt(novo)})`);
+        }
+        if (mud.length) fx('Alíquota pelo regime', `${r.reg}${r.reg === 'C170' || r.reg === 'A170' ? ' item ' + get(r, 2) : ''}: CST 01 com alíquota do regime ${regime === '2' ? 'não cumulativo' : 'cumulativo'}, mas o 0110 indica regime ${regime === '2' ? 'cumulativo' : 'não cumulativo'}: ${mud.join('; ')}`, r.line, r.reg);
+      }
+    }
+    const coop = /^0[14]$/.test(get(r0, 13));
     const IMP = [
       { nome: 'PIS', apur: 'M200', det: 'M210', basica: { '1,6500': '01', '0,6500': '51' } },
       { nome: 'COFINS', apur: 'M600', det: 'M610', basica: { '7,6000': '01', '3,0000': '51' } },
@@ -1910,6 +1943,16 @@
           fx('Registros repetidos', `${r.reg} repetido (mesmos CST, alíquota${r.reg === 'C175' ? ', CFOP' : ', natureza do crédito'} e conta) somado ao da linha ${prim.line || '—'}`, r.line, r.reg);
         }
       }
+      // E116/E250/E316: MES_REF é obrigatório → mês do período (mmaaaa)
+      if (tipo === 'ICMS' && op.preencherMesRef) {
+        const mes = String(get(recs[0], 4)).slice(2);
+        if (/^\d{6}$/.test(mes)) for (const r of recs) {
+          if (r.del || !/^E(116|250|316)$/.test(r.reg) || String(get(r, 10)).trim()) continue;
+          set(r, 10, mes);
+          fx('Apuração ICMS', `${r.reg} sem MES_REF (campo obrigatório): preenchido com ${mes}`, r.line, r.reg);
+        }
+      }
+
       // CFOP: o primeiro dígito deve ser o mesmo em todos os itens do documento (1/2/3 na entrada, 5/6/7 na saída)
       if (tipo === 'ICMS' && op.corrigirCfopUf) {
         const paisPart = new Map();
@@ -2026,7 +2069,7 @@
             const novos = [];
             if (difal > 0) novos.push(['000', difal, apur ? '100110' : '100102', 'DIFAL']);
             if (fcp > 0) novos.push(['006', fcp, apur ? '100137' : '100129', 'FCP']);
-            const ins = novos.map(([cor, v, rec]) => ({ reg: 'E316', f: ['E316', cor, fmt(v), get(e300, 4), rec, '', '', '', '', ''], line: null, bloco: 'E' }));
+            const ins = novos.map(([cor, v, rec]) => ({ reg: 'E316', f: ['E316', cor, fmt(v), get(e300, 4), rec, '', '', '', '', String(get(e300, 3)).slice(2)], line: null, bloco: 'E' }));
             recs.splice(j, 0, ...ins);
             novos.forEach(([cor, v, rec, nome]) => {
               fx('Apuração DIFAL/FCP', `E316 criado para ${uf}: ${nome} a recolher ${fmt(v)} (COD_OR ${cor}, código de receita GNRE ${rec}, vencimento ${get(e300, 4)})`, e310.line, 'E316');
