@@ -11,7 +11,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const VERSION = '1.8.2';
+  const VERSION = '1.8.3';
   const MAX_LOG_POR_CATEGORIA = 3000;
 
   const TIPOS = {
@@ -2017,6 +2017,11 @@
             if (ok.has(cod)) continue;
             const pad = cod.padStart(3, '0');
             let novo = /^\d{1,2}$/.test(cod) && ok.has(pad) ? pad : null;
+            if (!novo && /^\d{1,3}$/.test(cod)) { // zeros perdidos ou trocados de lugar no ERP (ex.: 20 → 002): mesmo código sem os zeros, se for único na tabela
+              const sem0 = cod.replace(/0/g, '');
+              const iguais = [...ok].filter((c) => c.replace(/0/g, '') === sem0);
+              if (sem0 && iguais.length === 1) novo = iguais[0];
+            }
             if (!novo && cod) {
               const irmaos = [...new Set(grupo.filter((x) => x !== r && !x.del && ok.has(String(get(x, 2)).trim()) && String(get(x, 2)).trim().startsWith(cod)).map((x) => String(get(x, 2)).trim()))];
               if (irmaos.length === 1) novo = irmaos[0];

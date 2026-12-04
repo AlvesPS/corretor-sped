@@ -3,6 +3,11 @@
 Todas as mudanças do Corretor SPED, da mais nova para a mais antiga.
 A versão em uso aparece no rodapé do sistema.
 
+## 1.8.3 — 04/12/2026
+
+### Correção ajustada
+- **NAT_REC com zeros perdidos (M410/M810):** antes de procurar um código irmão que começa igual, o sistema procura na tabela do CST o código com os mesmos dígitos e os zeros que faltam. Exemplo: "20" vira 002 (revenda de fármacos e perfumarias, alíquota zero), e não mais 202 (perfumaria do fabricante). Conferido com um arquivo já validado no PVA, que usa o 002.
+
 ## 1.8.2 — 04/12/2026
 
 ### Novas correções
