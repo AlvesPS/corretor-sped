@@ -11,7 +11,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const VERSION = '1.8.4';
+  const VERSION = '1.9.0';
   const MAX_LOG_POR_CATEGORIA = 3000;
 
   const TIPOS = {
@@ -1949,7 +1949,7 @@
         if (/^\d{6}$/.test(mes)) for (const r of recs) {
           if (r.del || !/^E(116|250|316)$/.test(r.reg) || String(get(r, 10)).trim()) continue;
           set(r, 10, mes);
-          fx('Apuração ICMS', `${r.reg} sem MES_REF (campo obrigatório): preenchido com ${mes}`, r.line, r.reg);
+          fx('Formatação', `${r.reg} sem MES_REF (campo obrigatório): preenchido com ${mes}`, r.line, r.reg);
         }
       }
 
@@ -2350,7 +2350,11 @@
     return out;
   }
 
+  // Correções que mudam o imposto ou a classificação fiscal: ficam em destaque para conferência antes de transmitir
+  const CONFERIR_IMPOSTO = new Set(['Valores recalculados', 'Apuração ICMS', 'Apuração DIFAL/FCP', 'Alíquota pelo regime', 'Bloco M recalculado', 'Apuração (M205/M605)', 'CST crédito alíquota zero', 'CST monofásico', 'CFOP sem crédito']);
+  const CONFERIR_CLASSIF = new Set(['CFOP', 'CST sem redução de base', 'Chave NF-e', 'Natureza da receita', 'Ajustes de documento']);
   function resultado(info, recs, correcoes, pendencias, extra) {
+    for (const c of correcoes.items) c.conferir = /nenhum imposto alterado|VL_OR 0,00/i.test(c.msg) ? null : CONFERIR_IMPOSTO.has(c.cat) ? 'imposto' : CONFERIR_CLASSIF.has(c.cat) ? 'classificacao' : null;
     const texto = recs.map((r) => '|' + r.f.join('|') + '|').join('\r\n') + '\r\n';
     // linha de cada item no arquivo corrigido (a que o PVA mostra); null = registro retirado do arquivo
     const nova = new Map();
@@ -2370,6 +2374,11 @@
       pendenciasPorCategoria: pendencias.counts,
       totalErros: pend.filter((p) => p.nivel === 'erro').length,
       totalAvisos: pend.filter((p) => p.nivel === 'aviso').length,
+      conferir: {
+        impacto: pend.filter((p) => p.cat === 'Impacto fiscal'),
+        imposto: correcoes.items.filter((c) => c.conferir === 'imposto'),
+        classificacao: correcoes.items.filter((c) => c.conferir === 'classificacao'),
+      },
       linhasOriginais: extra && extra.linhasOriginais,
     };
   }

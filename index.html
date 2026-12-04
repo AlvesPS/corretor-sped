@@ -135,6 +135,12 @@
   .status.good { background: var(--ok-soft); color: var(--ok); }
   .status.bad { background: var(--err-soft); color: var(--err); }
   .status.mid { background: var(--warn-soft); color: var(--warn); }
+  .conf { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 10px 0; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--warn); background: var(--warn-soft); color: var(--warn); font-size: 13px; }
+  .conf b { font-weight: 700; }
+  .conf .sp { flex: 1; }
+  .st.conf-c { background: var(--warn-soft); color: var(--warn); border: 1px solid var(--warn); }
+  .pill.imposto { background: var(--err-soft, #fde8e8); color: var(--err, #b42318); }
+  .pill.classificacao { background: var(--warn-soft); color: var(--warn); }
   .tabs { display: flex; gap: 4px; padding: 8px 16px 0; border-bottom: 1px solid var(--line); overflow-x: auto; }
   .tabs button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 9px 12px; color: var(--muted); background: none; white-space: nowrap; }
   .tabs button.on { color: var(--brand); border-bottom-color: var(--brand); }
@@ -335,7 +341,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const VERSION = '1.8.4';
+  const VERSION = '1.9.0';
   const MAX_LOG_POR_CATEGORIA = 3000;
 
   const TIPOS = {
@@ -2273,7 +2279,7 @@
         if (/^\d{6}$/.test(mes)) for (const r of recs) {
           if (r.del || !/^E(116|250|316)$/.test(r.reg) || String(get(r, 10)).trim()) continue;
           set(r, 10, mes);
-          fx('Apuração ICMS', `${r.reg} sem MES_REF (campo obrigatório): preenchido com ${mes}`, r.line, r.reg);
+          fx('Formatação', `${r.reg} sem MES_REF (campo obrigatório): preenchido com ${mes}`, r.line, r.reg);
         }
       }
 
@@ -2674,7 +2680,11 @@
     return out;
   }
 
+  // Correções que mudam o imposto ou a classificação fiscal: ficam em destaque para conferência antes de transmitir
+  const CONFERIR_IMPOSTO = new Set(['Valores recalculados', 'Apuração ICMS', 'Apuração DIFAL/FCP', 'Alíquota pelo regime', 'Bloco M recalculado', 'Apuração (M205/M605)', 'CST crédito alíquota zero', 'CST monofásico', 'CFOP sem crédito']);
+  const CONFERIR_CLASSIF = new Set(['CFOP', 'CST sem redução de base', 'Chave NF-e', 'Natureza da receita', 'Ajustes de documento']);
   function resultado(info, recs, correcoes, pendencias, extra) {
+    for (const c of correcoes.items) c.conferir = /nenhum imposto alterado|VL_OR 0,00/i.test(c.msg) ? null : CONFERIR_IMPOSTO.has(c.cat) ? 'imposto' : CONFERIR_CLASSIF.has(c.cat) ? 'classificacao' : null;
     const texto = recs.map((r) => '|' + r.f.join('|') + '|').join('\r\n') + '\r\n';
     // linha de cada item no arquivo corrigido (a que o PVA mostra); null = registro retirado do arquivo
     const nova = new Map();
@@ -2694,6 +2704,11 @@
       pendenciasPorCategoria: pendencias.counts,
       totalErros: pend.filter((p) => p.nivel === 'erro').length,
       totalAvisos: pend.filter((p) => p.nivel === 'aviso').length,
+      conferir: {
+        impacto: pend.filter((p) => p.cat === 'Impacto fiscal'),
+        imposto: correcoes.items.filter((c) => c.conferir === 'imposto'),
+        classificacao: correcoes.items.filter((c) => c.conferir === 'classificacao'),
+      },
       linhasOriginais: extra && extra.linhasOriginais,
     };
   }
@@ -3180,8 +3195,42 @@
     const linhas = [['Cliente', r.info.nome, 'CNPJ', fmtCnpj(r.info.cnpj), 'Período', r.info.periodo].map(q).join(';'), '',
       ['Tipo', 'Nível', 'Categoria', 'Linha no corrigido', 'Linha original', 'Registro', 'Descrição', 'Orientação'].map(q).join(';')];
     r.pendencias.forEach((p) => linhas.push(['Pendência', p.nivel, p.cat, p.linhaNova || '', p.line, p.reg, p.msg, p.dica].map(q).join(';')));
-    r.correcoes.forEach((c) => linhas.push(['Correção aplicada', '', c.cat, c.linhaNova || '', c.line, c.reg, c.msg, ''].map(q).join(';')));
+    r.correcoes.forEach((c) => linhas.push(['Correção aplicada', c.conferir === 'imposto' ? 'muda imposto' : c.conferir === 'classificacao' ? 'muda classificação' : '', c.cat, c.linhaNova || '', c.line, c.reg, c.msg, ''].map(q).join(';')));
     return '﻿' + linhas.join('\r\n');
+  }
+
+  const nConf = (r) => (r && r.conferir ? r.conferir.impacto.length + r.conferir.imposto.length + r.conferir.classificacao.length : 0);
+  function boxConferir(a) {
+    const c = a.res.conferir;
+    if (!nConf(a.res)) return '';
+    const partes = [];
+    if (c.impacto.length) partes.push(`<b>${plural(c.impacto.length, 'impacto', 'impactos')} no imposto a recolher</b>`);
+    if (c.imposto.length) partes.push(`${plural(c.imposto.length, 'correção muda', 'correções mudam')} valor de imposto`);
+    if (c.classificacao.length) partes.push(`${plural(c.classificacao.length, 'correção muda', 'correções mudam')} classificação (CST, CFOP, participante, natureza)`);
+    return `<div class="conf">🔎 <span><b>Conferir antes de transmitir:</b> ${partes.join(' · ')}. Confira com as notas e com as guias pagas.</span><span class="sp"></span>
+      <button data-tab="conf">Ver o que mudou</button><button data-act="relconf">🖨 Relatório para conferência</button></div>`;
+  }
+  function relatorioConferencia(a) {
+    const r = a.res, i = r.info, c = r.conferir;
+    const tab = (titulo, itens, dica) => !itens.length ? '' : `<h2>${esc(titulo)} (${itens.length})</h2>${dica ? `<p class="d">${esc(dica)}</p>` : ''}<table><thead><tr><th>Linha</th><th>Registro</th><th>Categoria</th><th>O que mudou</th><th>OK</th></tr></thead><tbody>${itens.map((x) => `<tr><td>${x.linhaNova || (x.line ? 'orig. ' + x.line : '—')}</td><td>${esc(x.reg || '')}</td><td>${esc(x.cat)}</td><td>${esc(x.msg)}${x.dica ? `<div class="d">${esc(x.dica)}</div>` : ''}</td><td class="ok">☐</td></tr>`).join('')}</tbody></table>`;
+    const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Conferência — ${esc(i.nome || a.nome)} — ${esc(i.periodo || '')}</title><style>
+      body{font:12px/1.4 system-ui,Segoe UI,Arial,sans-serif;color:#111;margin:24px} h1{font-size:18px;margin:0 0 4px} h2{font-size:14px;margin:22px 0 6px;border-bottom:1px solid #999;padding-bottom:3px}
+      .m{color:#444;margin:2px 0} .d{color:#555;font-size:11px;margin-top:2px} table{width:100%;border-collapse:collapse} th,td{border:1px solid #bbb;padding:4px 6px;text-align:left;vertical-align:top} th{background:#eee}
+      td.ok{width:28px;text-align:center;font-size:14px} .ass{margin-top:36px;display:flex;gap:40px} .ass div{flex:1;border-top:1px solid #333;padding-top:4px} .aviso{background:#fff4e5;border:1px solid #e0a040;padding:8px;margin:12px 0}
+      @media print{body{margin:10mm} button{display:none}}</style></head><body>
+      <button onclick="print()" style="float:right;padding:6px 12px">Imprimir / salvar em PDF</button>
+      <h1>Conferência antes de transmitir</h1>
+      <div class="m"><b>${esc(i.nome || '')}</b> · CNPJ ${esc(fmtCnpj(i.cnpj))} · ${esc(i.tipoNome || '')} · Período ${esc(i.periodo || '')}</div>
+      <div class="m">Arquivo: ${esc(a.nome)} · Corretor SPED v${esc(r.versao)} · Gerado em ${new Date().toLocaleString('pt-BR')}</div>
+      <div class="aviso">O PVA confere a estrutura e as somas do arquivo, mas não confere se os valores são os verdadeiros. Confira cada item abaixo com as notas fiscais e confira se o imposto final bate com as guias pagas (DAE, GNRE, DARF). Correções de forma e estrutura (totalizadores, formatos, cadastros sem uso) não aparecem aqui.</div>
+      ${!nConf(r) ? '<p><b>Nenhuma correção mudou valor de imposto ou classificação fiscal neste arquivo.</b></p>' : ''}
+      ${tab('Impacto no imposto a recolher', c.impacto, 'O valor a recolher mudou: a guia paga ou a pagar deve ter o novo valor.')}
+      ${tab('Correções que mudam valor de imposto', c.imposto)}
+      ${tab('Correções que mudam classificação fiscal', c.classificacao, 'A escrituração passa a ficar diferente do que está no XML da nota: confira se a classificação nova é a correta.')}
+      <div class="ass"><div>Conferido por</div><div>Data</div></div></body></html>`;
+    const w = window.open('', '_blank');
+    if (!w) { baixar(a.nome.replace(/(\.txt)?$/i, '_conferencia.html'), html, 'text/html;charset=utf-8'); return; }
+    w.document.open(); w.document.write(html); w.document.close();
   }
 
   function grupos(items, chave) {
@@ -3200,6 +3249,21 @@
       return `<pre class="preview">${esc(ls.slice(0, max).join('\n'))}${ls.length > max ? `\n\n… (${ls.length - max} linhas não exibidas — baixe o arquivo para ver tudo)` : ''}</pre>`;
     }
     let items, contagem;
+    if (a.aba === 'conf') {
+      const c = r.conferir;
+      items = [...c.impacto, ...c.imposto, ...c.classificacao].filter(casa);
+      if (!items.length) return `<div class="empty">${nConf(r) ? 'Nada com esse filtro.' : '✔ Nenhuma correção mudou valor de imposto ou classificação fiscal.'}</div>`;
+      const g2 = grupos(items, (x) => (x.cat === 'Impacto fiscal' ? 'impacto' : x.conferir) + '|' + x.cat);
+      const ROT = { impacto: 'impacto', imposto: 'imposto', classificacao: 'classificação' };
+      let h2 = '<div class="list">';
+      for (const [k, arr] of g2) {
+        const [tipo, cat] = k.split('|');
+        h2 += `<details class="grp" open><summary><span class="pill ${tipo === 'impacto' ? 'aviso' : tipo}">${ROT[tipo]}</span>${esc(cat)}<span class="n">${arr.length}</span></summary>`;
+        for (const x of arr.slice(0, 1500)) h2 += `<div class="row"><div class="ln">${x.linhaNova ? 'linha ' + x.linhaNova : x.line ? `<s>linha ${x.line}</s>` : '—'}</div><div class="rg">${esc(x.reg || '')}</div><div>${esc(x.msg)}${x.dica ? `<div class="dica">💡 ${esc(x.dica)}</div>` : ''}</div></div>`;
+        h2 += '</details>';
+      }
+      return h2 + '</div>';
+    }
     if (a.aba === 'pend') {
       items = r.pendencias.filter((p) => casa(p) && (!a.nivel || p.nivel === a.nivel));
       contagem = r.pendenciasPorCategoria;
@@ -3255,6 +3319,7 @@
         <div class="btns">
           <button class="primary" data-act="dl">⬇ Baixar corrigido</button>
           <button data-act="csv">Relatório (CSV)</button>
+          <button data-act="relconf" title="Lista só o que muda imposto ou classificação, para conferir, imprimir e guardar">🖨 Conferência</button>
           <button class="ghost" data-act="rm" title="Remover">✕</button>
         </div>
       </div>
@@ -3266,10 +3331,12 @@
         <div class="stat warn"><div class="v">${r.totalAvisos.toLocaleString('pt-BR')}</div><div class="l">pendências — aviso</div></div>
       </div>
       ${status}
+      ${boxConferir(a)}
       ${linhaPasta(a)}
       ${i.impacto ? `<div class="status ${i.impacto.aRecolher > 0 ? 'bad' : 'mid'}">💰 Impacto fiscal — créditos retirados: R$ ${fmtR(i.impacto.creditoRetirado)} · contribuição a recolher: ${i.impacto.aRecolher > 0 ? '+R$ ' + fmtR(i.impacto.aRecolher) : 'sem alteração'} · saldo de crédito a transportar: ${i.impacto.saldoCredito > 0 ? '−R$ ' + fmtR(i.impacto.saldoCredito) : 'sem alteração'}</div>` : ''}
       <div class="tabs">
         <button data-tab="pend" class="${a.aba === 'pend' ? 'on' : ''}">Pendências (${r.pendencias.length})</button>
+        <button data-tab="conf" class="${a.aba === 'conf' ? 'on' : ''}">Conferir (${nConf(r)})</button>
         <button data-tab="fix" class="${a.aba === 'fix' ? 'on' : ''}">Correções aplicadas (${r.totalCorrecoes})</button>
         <button data-tab="prev" class="${a.aba === 'prev' ? 'on' : ''}">Prévia do arquivo</button>
       </div>
@@ -3309,7 +3376,8 @@
     if (!r) return `<span class="st bad" title="${esc(a.nome)}">Falha ao processar</span>`;
     const t = r.info?.tipo === 'ICMS' ? 'ICMS/IPI' : 'Contribuições';
     const s = r.totalErros ? plural(r.totalErros, 'erro', 'erros') : r.totalAvisos ? plural(r.totalAvisos, 'aviso', 'avisos') : 'ok';
-    return `<span class="st ${stArq(a)}" title="${esc(a.nome)}">${t} · ${s}</span>`;
+    const nc = nConf(r);
+    return `<span class="st ${stArq(a)}" title="${esc(a.nome)}">${t} · ${s}</span>${nc ? `<span class="st conf-c" title="Correções que mudam imposto ou classificação: confira antes de transmitir">🔎 ${t}: ${nc} p/ conferir</span>` : ''}`;
   }
   function grupoHTML(g) {
     const a0 = g.arqs[0], i = a0.res?.info || {};
@@ -3386,6 +3454,7 @@
     if (tab) { a.aba = tab; render(); }
     if (act === 'cfg') { a.cfg = !a.cfg; render(); }
     if (act === 'dl') baixar(nomeSaida(a.nome), a.res.bytes, 'text/plain;charset=iso-8859-1');
+    if (act === 'relconf') { relatorioConferencia(a); return; }
     if (act === 'csv') baixar(a.nome.replace(/(\.txt)?$/i, '_relatorio.csv'), csv(a), 'text/csv;charset=utf-8');
     if (act === 'rm') { arquivos.splice(arquivos.indexOf(a), 1); render(); }
     if (act === 'pasta') salvarVarios([a], true);

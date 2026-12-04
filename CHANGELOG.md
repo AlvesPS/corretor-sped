@@ -3,6 +3,15 @@
 Todas as mudanças do Corretor SPED, da mais nova para a mais antiga.
 A versão em uso aparece no rodapé do sistema.
 
+## 1.9.0 — 04/12/2026
+
+### Conferir antes de transmitir
+- **Destaque no resultado:** cada arquivo mostra quantas correções mudam o **imposto** (recálculo da apuração, E116/E316, alíquota pelo regime, bloco M, créditos) e quantas mudam a **classificação fiscal** (CST, CFOP, participante pela chave, natureza da receita, códigos de ajuste). Também aparece na linha da empresa ("p/ conferir").
+- **Nova aba "Conferir":** lista só essas correções e os impactos no imposto a recolher, com antes → depois e a linha no arquivo corrigido.
+- **Relatório para conferência:** uma página para imprimir ou salvar em PDF, com essas correções, uma coluna para marcar o que foi conferido e espaço para "Conferido por" e data. Serve para guardar junto com o arquivo transmitido.
+- O relatório CSV ganhou a marcação "muda imposto" ou "muda classificação" em cada correção.
+- Correções de forma e estrutura (totalizadores, formatos, cadastros sem uso, MES_REF) não entram na conferência.
+
 ## 1.8.4 — 04/12/2026
 
 ### Conferência corrigida
