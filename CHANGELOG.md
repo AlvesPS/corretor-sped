@@ -3,6 +3,16 @@
 Todas as mudanças do Corretor SPED, da mais nova para a mais antiga.
 A versão em uso aparece no rodapé do sistema.
 
+## 1.8.1 — 04/12/2026
+
+### Novas correções
+- **CFOP com primeiro dígito diferente na mesma nota:** corrige "CFOP inválido. O primeiro caracter do CFOP deve ser o mesmo para todos os itens do documento". Os itens (C170 e C190) passam a ter o dígito do destino da operação: participante da mesma UF da empresa = 1/5, de outra UF = 2/6, do exterior = 3/7. Os C190 que ficam iguais são somados.
+- **NAT_REC inválido no M410/M810 (EFD-Contribuições):** corrige "Tamanho do campo inválido/incorreto" e código inexistente. O código é conferido na tabela do CST (4.3.10 a 4.3.16 do PVA). Quando dá para saber o código certo (com zeros à esquerda, ou um único código do mesmo CST que começa igual, como 20 → 202), ele é corrigido e os valores são somados. Sem como saber, aponta o erro.
+- **E316 pelo E310 (DIFAL/FCP):** corrige "A soma dos campos VL_RECOL_DIFAL, DEB_ESP_DIFAL, VL_RECOL_FCP e DEB_ESP_FCP deve ser igual à soma do campo VL_OR dos registros filhos E316". Com um único E316, o valor dele acompanha o E310. Sem nenhum E316, ele é criado com o código de receita nacional da GNRE (100102 DIFAL / 100129 FCP por operação; 100110 / 100137 por apuração quando a empresa tem IE na UF pelo 0015) e vencimento no último dia do período. Fica um aviso para conferir com a guia paga.
+
+### Ajuste
+- M210/M610 sem documentos com aquele CST/alíquota passa de erro para aviso: o PVA não acusa erro nesse caso.
+
 ## 1.8.0 — 04/12/2026
 
 ### Novas correções

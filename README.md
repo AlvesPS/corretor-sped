@@ -61,6 +61,7 @@ Abra um chamado em **[Erro ou aviso novo do PVA](https://github.com/AlvesPS/corr
 | `gerar-leiaute.js` | Gera a tabela de campos dos Guias Práticos dentro do motor, a partir do catálogo de regras (`node gerar-leiaute.js catalogo_erros_sped.json`). |
 | `gerar-tabelas-pva.js` | Extrai as tabelas 5.2, 5.3, códigos de receita e CEST do PVA EFD ICMS/IPI instalado para dentro do motor (`node gerar-tabelas-pva.js`). |
 | `gerar-ncm-cest.js` | Grava a tabela NCM → CEST dentro do motor a partir de uma lista `CEST:NCM NCM,...` (`node gerar-ncm-cest.js ncm-cest.txt`). |
+| `gerar-nat-rec.js` | Extrai os códigos de natureza da receita (tabelas 4.3.10 a 4.3.16) do PVA EFD-Contribuições instalado para dentro do motor (`node gerar-nat-rec.js`). |
 | `version.json` | Versão publicada. A página avisa os usuários quando ela muda. |
 | `exemplos/` | SPEDs fictícios usados na demonstração. |
 
