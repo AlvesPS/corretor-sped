@@ -3,6 +3,12 @@
 Todas as mudanças do Corretor SPED, da mais nova para a mais antiga.
 A versão em uso aparece no rodapé do sistema.
 
+## 1.9.1 — 22/12/2026
+
+### Novas correções
+- **Versão do leiaute (0000 da EFD ICMS/IPI):** corrige "A versão de leiaute apresentada não é válida para o período informado". O COD_VER passa a ser o do ano do período, pela tabela de versões do PVA (2025 = 019, 2026 = 020, 2027 = 021).
+- **Município do contador (0100):** COD_MUN vazio é preenchido com o código IBGE pela faixa do CEP do escritório. Vale para Belo Horizonte, região metropolitana e principais cidades de MG. CEP de outro lugar continua como pendência. Código já informado nunca é trocado.
+
 ## 1.9.0 — 04/12/2026
 
 ### Conferir antes de transmitir
