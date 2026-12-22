@@ -341,7 +341,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const VERSION = '1.9.2';
+  const VERSION = '1.9.3';
   const MAX_LOG_POR_CATEGORIA = 3000;
 
   const TIPOS = {
@@ -2052,18 +2052,28 @@
           // entrada: x70 → x60 em CFOP de mercadoria com ST (1401-1411/2401-2411) e x00 nos demais; saída: x70 → x10; x20 → x00
           const cfopSt = /^[12]4(0[1-9]|1[01])$/.test(cfop);
           const novo = cst.slice(0, -2) + (!cst.endsWith('70') ? '00' : operC100 === '0' ? (cfopSt ? '60' : '00') : '10');
-          const choca = analiticos.some((c) => c !== r && get(c, 2) === novo && get(c, 3) === cfop && !difere(toNum(get(c, 4)), aliq));
-          if (!choca) {
+          // já existe C190 com o CST de destino (mesmos CFOP e alíquota): os valores são somados nele, para não repetir a linha
+          const pos = recs.indexOf(r);
+          const irmaos = analiticos.slice();
+          for (let j = pos + 1; j < recs.length && /^C1/.test(recs[j].reg) && recs[j].reg !== 'C100'; j++) if (recs[j].reg === 'C190' && !recs[j].del) irmaos.push(recs[j]);
+          const alvo = irmaos.find((c) => c !== r && !c.del && get(c, 2) === novo && get(c, 3) === cfop && !difere(toNum(get(c, 4)), aliq));
+          const temFilho = (c) => { const n = recs[recs.indexOf(c) + 1]; return !!n && n.reg === 'C191'; };
+          if (!alvo || (get(alvo, 12) === get(r, 12) && !temFilho(r) && !temFilho(alvo))) {
             const doGrupo = itens.filter((c) => get(c, 10) === cst && get(c, 11) === cfop && !difere(toNum(get(c, 14)), aliq));
             set(r, 2, novo);
             doGrupo.forEach((c) => set(c, 10, novo));
-            fx('CST sem redução de base', `C190 CFOP ${cfop}: CST ${cst} → ${novo} (VL_RED_BC zerado: sem redução de base)${doGrupo.length ? ` e ${doGrupo.length} item(ns) C170` : ''} — valores não mudam`, r.line, 'C190');
+            if (alvo) {
+              for (let i = 5; i <= 11; i++) set(alvo, i, fmt(toNum(get(alvo, i)) + toNum(get(r, i))));
+              r.del = true;
+            }
+            fx('CST sem redução de base', `C190 CFOP ${cfop}: CST ${cst} → ${novo} (VL_RED_BC zerado: sem redução de base)${doGrupo.length ? ` e ${doGrupo.length} item(ns) C170` : ''}${alvo ? `, somado ao C190 ${novo}/${cfop} que já existia na nota` : ''} — valores da nota não mudam`, r.line, 'C190');
             continue;
           }
         }
         pe('aviso', 'Advertência do PVA', `${r.reg} CST ${get(r, 2)} CFOP ${get(r, 3)}: VL_RED_BC = ${get(r, p) || '0'} — com CST terminado em 20 ou 70 o PVA espera o valor da redução da base maior que zero`, r.line, r.reg,
           'É só advertência (não impede a transmissão). O valor da redução está no XML da nota: corrija o CST ou informe a redução no ERP.');
       }
+      recs = recs.filter((r) => !r.del);
     }
 
     // ---- apuração

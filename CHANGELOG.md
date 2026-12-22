@@ -3,6 +3,11 @@
 Todas as mudanças do Corretor SPED, da mais nova para a mais antiga.
 A versão em uso aparece no rodapé do sistema.
 
+## 1.9.3 — 22/12/2026
+
+### Correção
+- **C190 com CST x20/x70 sem redução de base:** quando a nota já tinha uma linha com o CST de destino, a correção não era feita e a advertência do PVA continuava. Agora as duas linhas são somadas. O total da nota não muda.
+
 ## 1.9.2 — 22/12/2026
 
 ### Novas correções
