@@ -3,6 +3,7 @@
 //   TAB_INF_ADIC — 5.2  Informações Adicionais da Apuração (E115), por UF
 //   TAB_AJ_DOC   — 5.3  Ajustes/Benefícios/Incentivos de documentos fiscais (C197, C597, D197...), por UF
 //   TAB_COD_REC  — Códigos de receita da UF (E116.COD_REC), por UF
+//   TAB_CFOP     — CFOP (C170, C190, C590, D190, D590); sem data = desde 01/01/2009
 //   TAB_CEST     — Código Especificador da Substituição Tributária (0200.CEST)
 // Formato de cada item: CÓDIGO[:DT_INI[-DT_FIM]] (datas ddmmaaaa). Para a 5.3 guarda também uma marca
 // "s" nos códigos de crédito de compra do Simples Nacional (usada para sugerir/corrigir códigos inválidos).
@@ -52,6 +53,10 @@ const cest = ultimas('COD_CEST').GLOBAL;
 const cods = linhas(cest.n).map((f) => item(f));
 js += `  const TAB_CEST = '${cods.join(',')}';\n`;
 resumo.push(`TAB_CEST: ${cods.length} códigos (versão ${cest.v})`);
+const cfop = ultimas('CFOP').GLOBAL;
+const cfops = [...new Set(linhas(cfop.n).filter((f) => /^\d{4}$/.test(f[0])).map((f) => item(f).replace(':01012009', '')))];
+js += `  const TAB_CFOP = '${cfops.join(',')}';\n`;
+resumo.push(`TAB_CFOP: ${cfops.length} códigos (versão ${cfop.v})`);
 js += '  // </tabelas-pva>\n';
 
 const alvo = path.join(__dirname, 'sped-engine.js');

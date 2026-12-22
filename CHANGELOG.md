@@ -3,6 +3,19 @@
 Todas as mudanças do Corretor SPED, da mais nova para a mais antiga.
 A versão em uso aparece no rodapé do sistema.
 
+## 1.9.2 — 22/12/2026
+
+### Novas correções
+- **CFOP de entrada que não existe (1106, 2106, 2108…):** é o CFOP de venda do fornecedor com o primeiro dígito trocado. Vira 1102/2102 no C170 e no C190 quando o item é mercadoria para revenda (0200 tipo 00) e não tem ST. Os valores não mudam e a troca aparece em "Conferir". Qualquer outro CFOP fora da tabela do PVA passa a ser apontado como erro.
+- **Frete do CT-e (D100):** IND_FRT 3 e 4, que só existem na NF-e, viram 0 e 1.
+- **Item sem uso (0200):** número de nota ou de endereço igual ao código do item não conta mais como uso. Vale também para participante, unidade, natureza, informação complementar e observação.
+
+### Novo aviso
+- **Participante sem CNPJ/CPF (0150 da EFD ICMS/IPI):** apontado como erro, com as notas em que é usado. O número tem de vir do documento.
+
+### Tabelas
+- Tabela de CFOP incluída e tabelas de ajuste e de receita atualizadas pelo PVA.
+
 ## 1.9.1 — 22/12/2026
 
 ### Novas correções
